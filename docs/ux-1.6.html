@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChessAnalyze 1.6 — макет личной статистики</title>
+<style>
+:root{
+  --ink:#182e45; --muted:#50657a; --accent:#006b63; --hint:#e1f3ee;
+  --mist:#f0f4f7; --line:#d7e1ea; --amber:#b24616;
+  font:15px/1.45 "Noto Sans",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; background:var(--mist); color:var(--ink)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+h1,h2,p,body,ul{margin:0}
+h1{font-size:clamp(22px,2.1vw,27px);line-height:1.28;letter-spacing:-.6px}
+h2{font-size:18px;line-height:1.35;letter-spacing:-.25px}
+small,.small{font-size:13px;font-weight:450;color:var(--muted)}
+small{display:block}
+button,select{font:inherit;font-weight:600;color:inherit;cursor:pointer;background:white;
+  border:1px solid #becfdb;border-radius:8px;min-height:39px;padding:8px 13px}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;line-height:1.35}
+button svg{width:19px;height:19px;flex-shrink:0}
+button:hover,select:hover{background:#edf4f8;border-color:#94a9bb}
+button:disabled{background:#e8eef3;color:#526477;border-color:transparent;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #176cab;outline-offset:3px}
+.primary:not(:disabled){color:white;background:var(--accent);border-color:var(--accent)}
+.primary:hover:not(:disabled){background:#00554e}
+.quiet,nav button{background:transparent;border-color:transparent}
+.quiet{color:var(--accent)}
+.inline,.spread,.bar,nav,footer,.brand,.head,.key,.avatar,.count,.foot-actions{display:flex;align-items:center;gap:10px}
+.spread,.head,footer,.foot-actions{justify-content:space-between}
+.spread,.head,footer{flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,main,footer{width:min(1220px,95%);margin:0 auto}
+.bar{min-height:68px;gap:28px;padding:8px 0}
+.brand{font-size:19px;letter-spacing:-.55px;font-weight:750}
+.brand svg{height:36px;width:36px}
+nav{gap:4px}
+nav button[aria-current="page"]{background:var(--hint);color:var(--accent)}
+.nav-end{margin-left:auto;display:flex;align-items:center;gap:13px}
+.nav-end button{font-size:14px}
+main{display:grid;grid-template-columns:258px minmax(0,1fr);align-items:start;gap:clamp(16px,2.2vw,32px);padding-top:25px}
+aside,.paper{background:white;border-radius:13px}
+aside{padding:18px 13px 15px}
+aside h2{margin:0 6px 13px}
+#profiles{display:grid;gap:4px}
+.who{width:100%;text-align:left;justify-content:flex-start;gap:11px;padding:12px 9px;border:1px solid transparent}
+.who[aria-pressed=true]{color:var(--accent);background:var(--hint)}
+.who[aria-pressed=true] small{color:#245d5b}
+.who>span:nth-child(2){min-width:0;flex:1}
+.avatar{justify-content:center;width:39px;height:39px;border-radius:9px;display:inline-flex;flex-shrink:0}
+.avatar svg{width:32px;height:32px}
+.chess{background:#dce7f6}
+.mine{background:#f9e3ce}
+.other{background:#e6e2f6}
+.pair{position:relative;background:#b9e8dc}
+.pair svg{position:absolute;width:24px;height:24px;left:0;bottom:11px}
+.pair svg+svg{left:auto;right:0;bottom:3px}
+.who strong{display:block;font-size:15px;overflow-wrap:anywhere}
+.total{min-width:24px;text-align:right;font-size:14px}
+#mobile{display:none}
+.link-actions{margin-top:13px;padding:14px 5px 2px;border-top:1px solid var(--line)}
+.link-actions button{width:100%}
+.link-actions p{margin:11px 1px 0}
+.head{margin-bottom:18px}
+.head p{margin-top:3px;font-size:14px;color:var(--muted)}
+.head button{color:var(--accent)}
+.head svg{stroke:currentColor}
+.paper{padding:20px 24px}
+.separate{margin-top:16px}
+#scope{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 15px}
+#scope button{border-color:transparent;color:var(--muted);font-size:14px;min-height:34px;padding:6px 12px}
+#scope button[aria-pressed=true]{color:white;background:var(--accent)}
+#threshold{min-height:35px;font-size:14px;padding:6px 8px}
+.count{gap:14px;flex-wrap:wrap;margin:8px 0 16px}
+#rate{color:var(--accent);font-size:clamp(28px,3vw,39px);line-height:1.25;letter-spacing:-1px}
+#fraction{font-weight:600}
+#profile{font-size:13px}
+#shares{display:grid;gap:11px}
+.measure{display:grid;grid-template-columns:105px minmax(40px,1fr) 135px 63px;gap:12px;align-items:center;font-size:14px}
+.measure span:nth-last-child(-n+2){text-align:right}
+.track{background:#e3edf2;overflow:hidden;height:8px;border-radius:4px}
+.fill{display:block;background:var(--accent);height:100%;border-radius:4px}
+.key{flex-wrap:wrap;gap:5px 16px;font-size:13px;color:var(--muted)}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.key i{display:inline-block;width:10px}
+.strip{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));align-items:center;gap:3px;min-width:0}
+i{border-radius:2px;height:6px;background:#a5bbce}
+i.drop{height:17px;background:#c45420}
+.boardhead{margin-bottom:13px}
+#table{margin-top:3px}
+#explain{margin-top:11px}
+details,.game.missing,.game.archive{border-top:1px solid #e1e9ee}
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details[open] .caret{transform:rotate(90deg)}
+.caret{color:var(--accent);font-size:21px;line-height:1}
+details:hover{background:#f8fbfc}
+.game{display:grid;grid-template-columns:minmax(150px,1.1fr) 94px minmax(120px,2fr) 105px 14px;
+  min-height:63px;gap:12px;align-items:center;padding:8px 2px;font-size:14px}
+.opponent{display:flex;align-items:center;gap:8px;font-weight:650}
+.dot{width:13px;height:13px;border:1.5px solid var(--ink);border-radius:50%;flex:none}
+.black{background:var(--ink)}
+.score{text-align:right;font-weight:650}
+.score em{font-style:normal;color:var(--amber)}
+.score small{font-size:12px}
+.context{margin-left:21px}
+.moves{padding:4px 12px 15px 23px;color:var(--muted);font-size:14px}
+.moves strong{color:var(--ink)}
+.moves ul{padding:0;display:flex;gap:7px 18px;list-style-type:none;flex-wrap:wrap}
+.missing .muted{grid-column:3/6}
+.game.archive{grid-template-columns:minmax(144px,1.25fr) minmax(105px,1fr) minmax(70px,.6fr) minmax(86px,.75fr)}
+.archive .state{text-align:right}
+.archive .score{text-align:left}
+.archive small{font-weight:450}
+.archive.captions{min-height:0;padding:5px 2px 9px;border-top:0;font-size:13px;color:var(--muted)}
+.archive.captions span:last-child{text-align:right}
+.muted{color:var(--muted)}
+footer{padding:17px 0 22px;gap:6px;color:var(--muted);font-size:13px}
+#message{font-size:14px;color:var(--accent);font-weight:600}
+#message:not(:empty){border-left:3px solid var(--accent);padding:4px 10px;margin-bottom:14px}
+dialog{max-width:min(460px,94%);width:100%;padding:24px;max-height:92dvh;border:0;border-radius:15px;
+  box-shadow:0 22px 65px #0e274336;color:var(--ink)}
+dialog::backdrop{background:rgba(20,40,61,.38)}
+dialog h2{font-size:21px}
+dialog p{margin-top:12px;font-size:14px;color:var(--muted)}
+dialog label{font-weight:650;font-size:14px;display:block;margin-top:16px}
+dialog select{display:block;margin-top:5px;width:100%}
+dialog .spread{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.preview{margin-top:16px;background:var(--mist);border-radius:9px;font-size:14px;padding:12px 14px}
+.preview strong,.preview small{display:block}
+.foot-actions{margin-top:21px;flex-wrap:wrap;justify-content:flex-end}
+.foot-actions button{font-size:14px}
+#unlink{color:#9e3a16;margin-right:auto;padding-left:4px;padding-right:4px}
+@media(min-width:1450px){main{padding-top:34px}.game{min-height:70px}}
+@media(max-width:1050px){
+  main{grid-template-columns:223px minmax(0,1fr);gap:16px}
+  .paper{padding:18px}.bar{gap:15px}
+  .game{grid-template-columns:148px 81px minmax(100px,1fr) 81px 10px;gap:8px}
+  .strip{gap:2px}.who{padding:9px 5px;gap:7px}
+  .avatar{width:33px;height:33px}.avatar svg{width:28px;height:28px}.pair svg{width:20px;height:20px}
+}
+@media(max-width:860px){
+  .bar,main,footer{width:min(690px,94%)}
+  .bar{flex-wrap:wrap;gap:8px 13px}
+  main{grid-template-columns:100%;padding-top:15px}
+  aside{display:flex;align-items:center;gap:10px;padding:12px}
+  aside h2,#profiles,.link-actions p{display:none}
+  #mobile{display:block;flex:1;min-width:0;max-width:100%}
+  .link-actions{margin:0;border:0;padding:0}
+  .head{margin-bottom:14px}
+  .nav-end{gap:6px}
+  .brand{font-size:17px}
+  .brand svg{width:30px;height:30px}
+}
+@media(max-width:690px){
+  .nav-end{order:1}
+  nav{order:2;width:100%}
+  nav button{flex:1;font-size:14px;min-height:34px;padding:5px}
+  .nav-end button{font-size:13px;padding:4px}
+  .head button,.head p{font-size:13px}
+  .paper{padding:15px}.head{gap:8px}
+  .game{grid-template-columns:minmax(115px,1fr) 85px 78px 12px;padding:10px 1px;gap:6px}
+  .strip{grid-column:1/5;grid-row:2;height:19px;gap:3px}
+  .missing .muted{grid-column:3/5;text-align:right;font-size:13px}
+  .game.archive{grid-template-columns:minmax(102px,1.3fr) minmax(75px,1fr) minmax(73px,.8fr);gap:4px;line-height:1.55}
+  .game.archive .person,.game.archive .account{grid-row:span 2}
+  .archive .score,.archive .state{grid-column:3;text-align:right}
+  .archive .state{font-size:12px}
+  .archive.captions{display:none}
+  .archive .score small{display:none}
+  .archive .side{text-align:left;font-size:11px}
+  .archive .context{margin-left:0}
+  .measure{grid-template-columns:82px minmax(40px,1fr) 84px 47px;gap:7px;font-size:13px}
+  .moves{padding-left:0}.count{margin:12px 0;gap:6px 13px}
+  .key{margin-top:2px;font-size:12px}
+  #fraction{font-size:14px}
+}
+@media(max-width:430px){
+  .brand{gap:5px;font-size:16px}.nav-end .small{font-size:12px}
+  .game{font-size:13px;grid-template-columns:minmax(101px,1fr) 70px 61px 9px}
+  .game small{font-size:11px}
+  .link-actions button,#mobile{font-size:13px;padding:6px 8px}
+  .link-actions button svg{display:none}
+  #mobile{padding:6px 4px}
+  .measure{grid-template-columns:78px minmax(20px,1fr) 70px 44px}
+  .measure span{font-size:12px}
+  #scope button{padding:6px 8px;font-size:13px}
+  dialog{padding:16px}.foot-actions{gap:8px}
+  .foot-actions button{padding:7px;font-size:13px}
+  .nav-end button{min-height:32px}
+}
+@media(max-width:350px){
+  .bar{gap:7px}.brand{font-size:14px}.brand svg{width:24px;height:24px}
+  .nav-end{gap:2px}
+  .game{grid-template-columns:minmax(95px,1fr) 64px 59px 8px}
+  aside{flex-wrap:wrap}
+  #mobile{flex-basis:100%}.link-actions{width:100%}
+}
+@media(max-height:550px){
+  dialog{padding:14px 17px;max-height:96dvh}
+  dialog h2{font-size:18px}
+  dialog p,dialog label,.preview,dialog .spread{font-size:13px;line-height:1.35}
+  dialog p,dialog label,.preview,.foot-actions{margin-top:9px}
+  dialog .spread{padding:5px 0}
+  dialog select{min-height:34px;padding:5px 8px;margin-top:3px}
+  .preview{padding:9px 10px}
+  .foot-actions{gap:7px}
+}
+@media(min-width:691px){.archive .side{display:none}}
+@media(max-width:350px){
+  .foot-actions{gap:6px}
+  .foot-actions button{font-size:12px;min-height:34px;padding:5px}
+  dialog{padding:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" ><rect width="64" height="64" rx="17" fill="#163249"/><path d="M15 50h32M40 43h8Q51 22 32 17l-9-6 1 11-12 12 5 6 14-7-10 10h10" stroke="#eefff9" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="27" r="2" fill="#62d9c6"/><path d="m43 9 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" fill="#69dfc8"/></svg>ChessAnalyze</div>
+    <nav aria-label="Раздел">
+      <button id="archive">Архив</button>
+      <button id="stats" aria-current="page">Статистика</button>
+    </nav>
+    <div class="nav-end"><span class="small">Макет 1.6</span><button class="quiet" id="reset">Сбросить</button></div>
+  </div>
+</header>
+<main>
+  <aside aria-label="Выбор аккаунта">
+    <h2>Игроки</h2>
+    <div id="profiles"></div>
+    <select id="mobile" aria-label="Игрок и площадка"></select>
+    <div class="link-actions">
+      <button id="manage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2"/></svg>Мои аккаунты</button>
+      <p class="small" id="relationship"></p>
+    </div>
+  </aside>
+  <section aria-labelledby="heading">
+    <div class="head">
+      <div><h1 id="heading"></h1><p id="subtitle"></p></div>
+      <button id="load"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1b344c" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v3q0 2 2 2h14q2 0 2-2v-3M12 3v12m-5-5 5 5 5-5"/></svg>Загрузить из Lichess</button>
+    </div>
+    <p role="status" id="message"></p>
+    <div id="scope" role="group" aria-label="Площадка в моих партиях" hidden>
+      <button data-source="both">Обе площадки</button>
+      <button data-source="chess">Chess.com</button>
+      <button data-source="lichess">Lichess</button>
+    </div>
+    <section class="paper" id="metrics" aria-label="Статистика потерь">
+      <div class="spread">
+        <h2>Потери за ход</h2>
+        <label class="inline small" for="threshold">Свыше
+          <select id="threshold"><option value="5">5 п.п.</option><option value="10">10 п.п.</option><option value="20">20 п.п.</option></select>
+        </label>
+      </div>
+      <div class="count" aria-live="polite">
+        <strong id="rate"></strong>
+        <div><div id="fraction"></div><small id="profile"></small></div>
+      </div>
+      <div id="shares"></div>
+    </section>
+    <section class="paper separate" id="games" aria-labelledby="tableTitle">
+      <div class="spread boardhead">
+        <h2 id="tableTitle"></h2>
+        <div class="key" id="legend">
+          <span><i></i>Оценённый ход</span><span><i class="drop"></i><span id="over"></span></span>
+        </div>
+      </div>
+      <div class="game archive captions" id="captions" hidden aria-hidden="true">
+        <span>Соперник</span><span>Аккаунт</span><span>Итог</span><span>Разбор</span>
+      </div>
+      <div id="table"></div>
+      <p class="small" id="explain"></p>
+    </section>
+  </section>
+</main>
+<footer><span>Макет 1.6 работает без сети. Партии и ники вымышлены.</span><span>Данные сбросятся при перезагрузке.</span></footer>
+<dialog id="accounts" aria-labelledby="accountsTitle">
+  <h2 id="accountsTitle">Мои аккаунты</h2>
+  <p>Выберите свои ники на двух площадках. Связь действует только в этой библиотеке.</p>
+  <label for="first">Chess.com</label>
+  <select id="first"><option value="chess">RookLight</option></select>
+  <label for="second">Lichess</label>
+  <select id="second" autofocus>
+    <option value="">Выберите свой ник</option>
+    <option value="mine">NightFile</option>
+    <option value="other">RookLight</option>
+  </select>
+  <div id="preview" class="preview" aria-live="polite"></div>
+  <div class="foot-actions">
+    <button class="quiet" hidden id="unlink">Снять связь</button>
+    <button id="cancelLink">Отмена</button>
+    <button class="primary" id="saveLink" disabled>Связать</button>
+  </div>
+</dialog>
+<dialog id="unlinkDialog" aria-labelledby="unlinkTitle">
+  <h2 id="unlinkTitle">Снять связь между аккаунтами?</h2>
+  <p id="unlinkText"></p>
+  <p>«Мои партии» исчезнут из списка игроков. Партии и разборы сохранятся у каждого аккаунта.</p>
+  <div class="foot-actions">
+    <button id="keep" autofocus>Отмена</button>
+    <button class="primary" id="confirmUnlink">Снять связь</button>
+  </div>
+</dialog>
+<dialog id="importBox" aria-labelledby="importTitle">
+  <h2 id="importTitle">Загрузить из Lichess</h2>
+  <p>Проверка трёх демонстрационных записей за декабрь 2026 года. Запросов на сервер нет.</p>
+  <label for="importNick">Ник на Lichess</label>
+  <select id="importNick"><option value="mine">NightFile</option><option value="other">RookLight</option></select>
+  <div id="importSummary" class="preview" aria-live="polite"></div>
+  <p>Разбор новых партий запускается отдельно. До появления отчёта они не меняют долю потерь.</p>
+  <div class="foot-actions">
+    <button id="cancelImport" autofocus>Отмена</button>
+    <button id="saveImport" class="primary">Добавить партию</button>
+  </div>
+</dialog>
+<noscript>Для проверки сценария в макете включите JavaScript.</noscript>
+<script>
+"use strict"
+const byId = id => document.getElementById(id)
+const actors = {
+  chess: {site:"Chess.com", name:"RookLight", icon:'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></svg>'},
+  mine:  {site:"Lichess", name:"NightFile", icon:'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></svg>'},
+  other: {site:"Lichess", name:"RookLight", icon:'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></svg>'}
+}
+const actorKeys = Object.keys(actors)
+const state = {chosen:"chess", linked:"", source:"both", view:"stats", added:new Set()}
+
+// Synthetic finished games. Only positions at or above the lowest
+// threshold are listed. All remaining measured losses are under 5.
+function game(account, day, opponent, black, time, score, n=0, events=[]) {
+  return {account, day, opponent, black, time, score, n, events}
+}
+const games = [
+  game("chess",27,"Cedar87",false,"3+0","1–0",30,[[5,5],[9,6.8],[13,11.4],[19,22.3],[27,8.2]]),
+  game("chess",23,"Fianchetto",true,"5+3","0–1",30,[[6,9.3],[8,7.2],[11,19.5],[21,13.4],[23,31.8],[25,8.4]]),
+  game("chess",19,"Coda_4",false,"3+0","½–½",30,[[4,8.4],[13,10],[14,15.2],[22,9.1],[29,7.2]]),
+  game("chess",16,"LongRook",true,"5+3","1–0",30,[[10,7.8],[15,11.3],[26,20]]),
+  game("chess",12,"OpenLines",false,"10+0","1–0"),
+  game("mine",26,"Forest_9",true,"3+0","0–1",20,[[7,11.7]]),
+  game("mine",20,"QuietFiles",false,"10+0","½–½",20,[[14,7.5]]),
+  game("mine",17,"Otter3",true,"5+3","1–0"),
+  game("other",24,"Intermezzo",true,"5+3","0–1",22,[[5,10],[10,21],[14,12.4],[18,30]]),
+  game("other",21,"LongRook",false,"3+0","0–1")
+]
+const incoming = {
+  mine:game("mine",28,"River12",false,"3+0","1–0"),
+  other:game("other",28,"Bravo_4",false,"10+0","½–½")
+}
+const threshold = () => Number(byId("threshold").value)
+const high = row => row.events.filter(([,loss])=>loss>threshold())
+const number = value => String(value).replace(".",",")
+const percent = (top,total) => total ? number(Math.round(1000*top/total)/10)+"%" : "Нет данных"
+function selection(account) {
+  return account==="pair" ? ["chess",state.linked] : [account]
+}
+function roster(keys) {
+  return [...games,...[...state.added].map(k=>incoming[k])]
+    .filter(g=>keys.includes(g.account)).sort((a,b)=>b.day-a.day)
+}
+function measure(rows) {
+  const count = rows.length
+  const ready = rows.filter(g=>g.n>0).length
+  const top = rows.reduce((sum,g)=>sum+high(g).length,0)
+  const total = rows.reduce((sum,g)=>sum+g.n,0)
+  return {count,ready,top,total,rate:percent(top,total)}
+}
+function label(key) {
+  return key==="pair" ? "Мои партии" : actors[key].site+" · "+actors[key].name
+}
+function picker() {
+  const keys = state.linked ? ["pair",...actorKeys] : actorKeys
+  const current = document.activeElement?.dataset?.player
+  byId("profiles").innerHTML=keys.map(k=>{
+    const actor = actors[k] || {name:"Мои партии", site:"Обе площадки",icon:actors.chess.icon+actors[state.linked].icon}
+    return `<button class="who" data-player="${k}" aria-pressed="${state.chosen===k}">
+      <span class="avatar ${k}">${actor.icon}</span>
+      <span><strong>${actor.name}</strong><small>${actor.site}</small></span>
+      <span class="total" aria-label="Партий ${roster(selection(k)).length}">${roster(selection(k)).length}</span>
+    </button>`
+  }).join("")
+  if(current) document.querySelector('[data-player="'+current+'"]')?.focus()
+  byId("mobile").innerHTML=keys.map(k=>`<option value="${k}">${label(k)}</option>`).join("")
+  byId("mobile").value=state.chosen
+  byId("relationship").textContent=state.linked
+    ? "Связаны "+actors.chess.name+" и "+actors[state.linked].name+". Снять связь можно здесь."
+    : "Свяжите свои ники, чтобы посмотреть обе площадки вместе."
+}
+function rowsByAccount(keys, rows){
+  byId("shares").innerHTML=keys.map(key=>{
+    const m=measure(rows.filter(g=>g.account===key))
+    return `<div class="measure"><strong>${actors[key].site}</strong>
+      <div class="track" aria-hidden="true"><span class="fill" style="width:${m.total?100*m.top/m.total:0}%"></span></div>
+      <span>${m.top} из ${m.total}</span><span><b>${m.rate}</b></span></div>`
+  }).join("")
+}
+function gameRow(g,stats){
+  const dt=String(g.day).padStart(2,"0")+".12.26"
+  const actor=actors[g.account]
+  const person=`<div class="person"><div class="opponent"><span class="dot ${g.black?"black":""}" aria-hidden="true"></span>${g.opponent}</div>
+    <small class="context">${dt} · ${g.time}</small>${stats?"":'<small class="side">'+(g.black?"За чёрных":"За белых")+'</small>'}</div>`
+  const source=`<div>${actor.site}<small>${g.black?"Чёрные":"Белые"}</small></div>`
+  if(!stats) return `<div class="game archive">${person}
+     <div class="account">${actor.name}<small>${actor.site}</small></div>
+     <div class="score">${g.score}<small>${g.black?"За чёрных":"За белых"}</small></div>
+     <div class="state muted">${g.n?"Готов":"Без отчёта"}</div></div>`
+  if(!g.n) return `<div class="game missing">${person}${source}<span class="muted">Без отчёта</span></div>`
+  const selected=high(g)
+  const marks=new Set(selected.map(([pos])=>pos))
+  const strip=Array.from({length:g.n},(_,i)=>'<i'+(marks.has(i+1)?' class="drop"':'')+'></i>').join("")
+  const list=selected.map(([pos,loss])=>`<li>Ход ${pos} · <strong>${number(loss)} п.п.</strong></li>`).join("")
+  return `<details data-game="${g.opponent}"><summary class="game">
+    ${person}${source}<div class="strip" aria-hidden="true">${strip}</div>
+    <span class="score"><em>${selected.length}</em> из ${g.n}<small>${percent(selected.length,g.n)}</small></span>
+    <span aria-hidden="true" class="caret">›</span></summary>
+    <div class="moves">${list?"<ul>"+list+"</ul>":"Превышений нет. Все оценённые ходы учтены."}</div></details>`
+}
+function render(message=""){
+  const pair=state.chosen==="pair"
+  const stats=state.view==="stats"
+  const keys=selection(state.chosen).filter(k=>!pair||state.source==="both"||
+    (state.source==="chess" ? k==="chess" : k!=="chess"))
+  const rows=roster(keys)
+  const result=measure(rows)
+  picker()
+  for(const name of ["archive","stats"]){
+    if(name===state.view) byId(name).setAttribute("aria-current","page")
+    else byId(name).removeAttribute("aria-current")
+  }
+  byId("heading").textContent=pair?"Мои партии":actors[state.chosen].name
+  byId("subtitle").textContent=pair ? selection("pair").map(label).join("   /   ") : actors[state.chosen].site+" · Декабрь 2026"
+  byId("message").textContent=message
+  byId("scope").hidden=!pair
+  document.querySelectorAll("[data-source]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.source===state.source))
+  byId("metrics").hidden=!stats
+  byId("legend").hidden=!stats
+  byId("captions").hidden=stats
+  byId("games").classList.toggle("separate",stats)
+  byId("rate").textContent=result.rate
+  byId("fraction").textContent=result.top+" из "+result.total+" оценённых ходов"
+  byId("profile").textContent="Разобрано "+result.ready+" из "+result.count+" партий · Stockfish 19, 30 000 узлов"
+  rowsByAccount(keys,rows)
+  byId("tableTitle").textContent=(stats?"Ходы по партиям":"Архив")+" · "+rows.length
+  byId("over").textContent="Свыше "+threshold()+" п.п."
+  byId("table").innerHTML=rows.map(g=>gameRow(g,stats)).join("")
+  byId("explain").textContent=stats ?
+    "Выберите разобранную партию, чтобы увидеть номера ходов и потери в процентных пунктах." :
+    "В архиве видны и партии, у которых пока нет отчёта."
+}
+function choose(key){
+  state.chosen=key
+  state.source="both"
+  render()
+}
+byId("profiles").addEventListener("click",event=>{
+  const button=event.target.closest("[data-player]")
+  if(button) choose(button.dataset.player)
+})
+byId("mobile").onchange=event=>choose(event.target.value)
+byId("scope").onclick=event=>{
+  const button=event.target.closest("[data-source]")
+  if(button){state.source=button.dataset.source;render()}
+}
+for(const name of ["archive","stats"]) byId(name).onclick=()=>{state.view=name;render()}
+byId("threshold").onchange=()=>render()
+
+function linkSummary(){
+  const target=byId("second").value
+  const m=measure(roster(["chess",target]))
+  byId("preview").innerHTML=target ?
+    `<strong>В общей выборке будет ${m.count} партий</strong>
+    <small>Разобрано ${m.ready} из ${m.count}. Потеря выше ${threshold()} п.п. в ${m.top} из ${m.total} ходов (${m.rate}).</small>` :
+    "Даже если ники совпадают, аккаунты остаются раздельными до вашего подтверждения."
+  byId("saveLink").disabled=!target||target===state.linked
+  byId("saveLink").textContent=state.linked?"Сохранить":"Связать"
+  byId("unlink").hidden=!state.linked
+}
+byId("manage").onclick=()=>{
+  byId("second").value=state.linked
+  linkSummary()
+  byId("accounts").showModal()
+}
+byId("second").onchange=linkSummary
+byId("cancelLink").onclick=()=>byId("accounts").close()
+byId("saveLink").onclick=()=>{
+  state.linked=byId("second").value
+  state.chosen="pair"
+  state.source="both"
+  state.view="stats"
+  byId("accounts").close()
+  render("Аккаунты связаны. Вы можете выбрать каждую площадку отдельно.")
+}
+byId("unlink").onclick=()=>{
+  byId("unlinkText").textContent=selection("pair").map(label).join("   /   ")
+  byId("unlinkDialog").showModal()
+}
+byId("keep").onclick=()=>byId("unlinkDialog").close()
+byId("confirmUnlink").onclick=()=>{
+  if(state.chosen==="pair") state.chosen=state.source==="lichess" ? state.linked : "chess"
+  state.source="both"
+  state.linked=""
+  byId("unlinkDialog").close()
+  byId("accounts").close()
+  render("Связь снята. Все партии и отчёты сохранены.")
+}
+function importSummary(){
+  const key=byId("importNick").value
+  const known=state.added.has(key)
+  byId("importSummary").innerHTML=`<strong>Проверено 3 записи</strong>
+    <div class="spread">Новых <b>${known?0:1}</b></div>
+    <div class="spread">Уже в библиотеке <b>${known?2:1}</b></div>
+    <div class="spread">Пропущено · Chess960 <b>1</b></div>
+    <small style="margin-top:8px">${known?"Все подходящие партии уже в архиве.":"Добавится партия с "+incoming[key].opponent+" от 28.12.26."}</small>`
+  byId("cancelImport").textContent=known?"Закрыть":"Отмена"
+  byId("saveImport").hidden=known
+}
+byId("load").onclick=()=>{
+  byId("importNick").value=state.chosen==="chess"||state.chosen==="pair" ? state.linked||"mine" : state.chosen
+  importSummary()
+  byId("importBox").showModal()
+}
+byId("importNick").onchange=importSummary
+byId("cancelImport").onclick=()=>byId("importBox").close()
+byId("saveImport").onclick=()=>{
+  const key=byId("importNick").value
+  state.added.add(key)
+  if(state.chosen!=="pair"||key!==state.linked) state.chosen=key
+  state.source="both"
+  byId("importBox").close()
+  render("В архив "+actors[key].name+" добавлена одна партия. Отчёт пока не создан.")
+}
+byId("reset").onclick=()=>{
+  state.added.clear()
+  state.chosen="chess"
+  state.linked=""
+  state.source="both"
+  state.view="stats"
+  byId("threshold").value="5"
+  render()
+}
+render()
+</script>
+</body>
+</html>

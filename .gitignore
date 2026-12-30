@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+/game.pgn
+/.runtime/
+/dist/
+/build/
+/*.spec
+*.sqlite3*
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.key
+*.pem
+*.p12
+*.pfx
+/desktop.json
+/updates/

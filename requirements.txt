@@ -1,0 +1,5 @@
+chess==2.1.0
+PyNaCl==1.6.2
+velopack==1.2.161
+PySide6-Essentials==6.12.1 ; sys_platform == "linux"
+PySide6-Essentials==6.9.3 ; sys_platform != "linux"

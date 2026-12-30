@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мат Легаля · Макет разбора ChessAnalyze 1.7</title>
+<style>
+:root{
+  color:#182e45;background:#f0f4f7;--ink:#182e45;--teal:#006b63;--hint:#e1f3ee;
+  --line:#d6e0e9;--muted:#526579;--red:#af3239;
+  font:15px/1.45 "Noto Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  --board:max(420px,100vh - 224px);--width:min(94vw,1170px,calc(var(--board) + 531px))
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+svg{display:block;width:20px;height:20px;flex-shrink:0}
+button{
+  font:inherit;font-weight:600;line-height:1.28;color:inherit;background:transparent;
+  padding:6px 11px;border:1px solid transparent;border-radius:7px;cursor:pointer;
+  min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px
+}
+button:hover{background:#e8eff4}
+button:focus-visible,summary:focus-visible{outline:3px solid #166eb5;outline-offset:1px}
+button:disabled{opacity:.42;cursor:default}
+.small,small,footer,summary{font-size:13px;color:var(--muted)}
+.row,.bar,.info,nav,footer,.tablist,.line,.cell,.headline,.brand{display:flex;align-items:center;gap:10px}
+.row,.bar,.info,nav,footer{justify-content:space-between}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,main,footer{width:var(--width);margin:auto}
+.bar{min-height:63px;padding:8px 0}
+.brand{font-size:19px;font-weight:750;letter-spacing:-.7px}
+.brand svg{height:34px;width:34px}
+h1{font-size:17px;font-weight:650}
+h1 span{margin-left:9px;color:var(--teal)}
+main{display:grid;grid-template-columns:minmax(0,min(56%,var(--board))) minmax(414px,1fr);gap:clamp(20px,2.4vw,36px);
+  align-items:start;padding-top:18px}
+.info{min-height:42px}
+.info button{min-width:36px;min-height:34px;padding:6px}
+#caption{font-size:16px;letter-spacing:-.3px}
+#board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);position:relative;
+  border-radius:9px;overflow:hidden;container-type:inline-size}
+.tile{position:relative;display:grid;place-items:center}
+.tile svg{position:absolute;width:96%;height:96%}
+.file,.rank{position:absolute;font:bold max(9px,2.05cqw) system-ui;color:#304c62;line-height:1}
+.file{bottom:3%;right:5%}
+.rank{top:3%;left:5%}
+#arrows{position:absolute;inset:0;width:100%;height:100%}
+.mark{color:#fff;font-size:13px;font-weight:700;letter-spacing:-.4px;line-height:1;
+  background:var(--tone);border-radius:50%;width:23px;height:23px;flex-shrink:0;
+  display:inline-grid;place-items:center}
+.tile .mark{position:absolute;right:2%;top:2%;width:4.7cqw;height:4.7cqw;
+  font-size:2.55cqw;box-shadow:0 0 0 1.7px white}
+nav{display:grid;grid-template-columns:49px 1fr 49px;gap:9px;margin-top:12px}
+nav button,.outline{background:white;border-color:#c3d0db}
+nav button{min-height:40px}
+nav button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+nav button.primary:hover{background:#005750}
+#progress{text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+aside{background:white;border-radius:14px;min-width:0;overflow:hidden}
+.explain{padding:21px 23px 15px}
+.headline{flex-wrap:wrap;gap:7px 14px}
+h2{font-size:26px;letter-spacing:-.8px;line-height:1.25}
+#label{display:flex;align-items:center;gap:7px;font-size:18px;color:var(--tone);font-weight:700}
+#message{font-size:16px;line-height:1.48;margin:12px 0 9px}
+summary{cursor:pointer;color:var(--teal);font-weight:600}
+#reason{margin-top:5px}
+.lines{margin-top:14px;display:grid;gap:7px}
+.line{gap:4px;flex-wrap:wrap}
+.line button{padding:5px 8px;min-height:34px;font-size:14px;background:#eff4f7}
+.line button:first-child{width:90px;justify-content:flex-start;background:#fff;border-color:var(--line)}
+.line button:hover{border-color:var(--ink)}
+.line .active,.line .active:first-child{color:white;background:var(--source);border-color:var(--source)}
+.line button:first-child:not(.active){color:var(--source)}
+#reply{--source:#a2313e}
+#best{--source:#006b63}
+.tablist{padding:0 20px;gap:15px;border-bottom:1px solid var(--line)}
+.tablist button{border-radius:0;color:var(--muted);font-size:15px;min-height:43px;padding:7px 6px}
+.tablist button[aria-pressed=true]{border-bottom:3px solid var(--teal);color:var(--teal)}
+#moves,#totals{padding:8px 18px 14px}
+.move-row,.total-row{display:grid;grid-template-columns:30px 1fr 1fr;align-items:center;gap:5px}
+.move-row+.move-row,.total-row+.total-row{border-top:1px solid #e8eef3}
+.number{text-align:center;color:var(--muted);font-size:13px}
+.cell{justify-content:flex-start;gap:9px;padding:5px 8px;margin:2px 0}
+.cell[aria-pressed=true],.total-row button[aria-pressed=true]{color:#005a54;background:var(--hint);border-color:#72b3a9}
+.cell small{margin-left:auto;font-size:12px;font-weight:500}
+.total-row{grid-template-columns:1.8fr 1fr 1fr;font-size:14px}
+.total-row>span{display:flex;gap:10px;align-items:center}
+.total-row b,.total-row button{text-align:center}
+.total-row:first-child,.total-row:last-child{padding:5px 0;font-weight:600}
+.total-row button{min-height:32px;margin:1px 5px}
+.total-row button:not(:disabled){color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+#matches{border-top:1px solid var(--line);margin-top:6px;padding-top:9px;display:flex;align-items:center;flex-wrap:wrap;gap:3px}
+#matches button{padding:5px 8px;font-size:14px}
+#matches [aria-pressed=true]{color:#fff;background:var(--teal)}
+#clear{margin-left:auto;color:var(--teal)}
+footer{flex-wrap:wrap;padding:13px 0 13px;gap:4px}
+@media(min-width:901px){
+  .left{position:sticky;top:7px}
+  .explain{min-height:265px}
+  #message{min-height:4.44em}
+}
+@media(min-width:901px) and (max-height:740px){
+  .bar{min-height:51px}
+  main{padding-top:9px}
+  .explain{padding:14px 19px 10px;min-height:235px}
+  #message{font-size:15px;margin:6px 0}
+  .lines{margin-top:8px;gap:5px}
+  .cell{min-height:31px;margin:1px 0}
+  .total-row button{min-height:29px;padding:2px}
+  .tablist button{min-height:37px}
+}
+@media(max-width:900px){
+  :root{--width:min(94vw,580px)}
+  main{grid-template-columns:1fr;padding-top:4px;gap:12px}
+  .bar{flex-wrap:wrap;gap:5px 12px}.brand{font-size:16px}.brand svg{width:28px;height:28px}
+  h1{font-size:15px}.info{min-height:37px}.bar .row{gap:5px}
+}
+@media(max-width:520px){
+  .explain{padding:14px}.bar{min-height:52px}header h1{order:3;flex:0 0 100%}
+  .bar button{font-size:12px;min-height:32px;padding:4px 7px}.brand{gap:6px}
+  #caption{font-size:14px}#message{font-size:15px}.headline{gap:9px}h2{font-size:22px}
+  #label{font-size:16px}nav{grid-template-columns:38px 1fr 38px;gap:4px}
+  nav button{min-height:36px;font-size:14px}#progress{font-size:13px}
+  #moves,#totals{padding:7px}.tablist{padding:0 10px}.cell{padding:4px;gap:5px;font-size:14px}
+  .cell small{font-size:11px}.line button{padding:4px;font-size:13px}.line button:first-child{width:72px}
+  .move-row{grid-template-columns:19px 1fr 1fr}.total-row{grid-template-columns:2fr 1fr 1fr}
+}
+@media(max-width:385px){.cell small{display:none}.brand{font-size:14px}.bar .small{font-size:11px}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<svg id="asset-logo" viewBox="0 0 64 64" ><rect width="64" height="64" rx="17" fill="#163249"/><path d="M15 50h32M40 43h8Q51 22 32 17l-9-6 1 11-12 12 5 6 14-7-10 10h10" stroke="#eefff9" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="27" r="2" fill="#62d9c6"/><path d="m43 9 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" fill="#69dfc8"/></svg>
+<svg id="asset-flip" viewBox="0 0 24 24" fill="none" stroke="#1b344c" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V8Q4 6 6 6H20L16 2M20 6l-4 4M20 14v2q0 2-2 2H4l4 4M4 18l4-4"/></svg>
+<svg id="asset-prev" viewBox="0 0 24 24" fill="none" stroke="#1b344c" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+<svg id="asset-next" viewBox="0 0 24 24" fill="none" stroke="#1b344c" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+<svg id="asset-wk" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M31 6H37V10H42V16H37V21C55 12 61 29 47 40L45 45L52 51V56H16V51L23 45L21 40C7 29 13 12 31 21V16H26V10H31Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M34 23V35M24 39Q34 35 44 39M26 45H42M21 51H47"/></svg>
+<svg id="asset-wq" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M14 56L16 50L22 45L11 21L26 32L23 16L32 29L34 12L37 29L46 16L42 32L57 21L46 45L52 50L54 56Z"/>
+      <circle cx="11" cy="21" r="3"/><circle cx="23" cy="16" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="46" cy="16" r="3"/><circle cx="57" cy="21" r="3"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M23 39Q34 36 45 39M25 45H43M21 51H47"/></svg>
+<svg id="asset-wb" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></svg>
+<svg id="asset-wn" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></svg>
+<svg id="asset-wr" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></svg>
+<svg id="asset-wp" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 55Q17 49 23 46Q28 40 28 32A10 10 0 1 1 40 32Q40 40 45 46Q51 49 51 55Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M24 47H44"/></svg>
+<svg id="asset-bk" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M31 6H37V10H42V16H37V21C55 12 61 29 47 40L45 45L52 51V56H16V51L23 45L21 40C7 29 13 12 31 21V16H26V10H31Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M34 23V35M24 39Q34 35 44 39M26 45H42M21 51H47"/></svg>
+<svg id="asset-bq" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M14 56L16 50L22 45L11 21L26 32L23 16L32 29L34 12L37 29L46 16L42 32L57 21L46 45L52 50L54 56Z"/>
+      <circle cx="11" cy="21" r="3"/><circle cx="23" cy="16" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="46" cy="16" r="3"/><circle cx="57" cy="21" r="3"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M23 39Q34 36 45 39M25 45H43M21 51H47"/></svg>
+<svg id="asset-bb" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></svg>
+<svg id="asset-bn" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></svg>
+<svg id="asset-br" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></svg>
+<svg id="asset-bp" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 55Q17 49 23 46Q28 40 28 32A10 10 0 1 1 40 32Q40 40 45 46Q51 49 51 55Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M24 47H44"/></svg>
+</defs></svg>
+<header><div class="bar">
+  <div class="brand"><svg aria-hidden="true"><use href="#asset-logo"/></svg>ChessAnalyze</div>
+  <h1>Мат Легаля <span>1–0</span></h1>
+  <div class="row"><span class="small">Макет 1.7</span><button class="outline" id="reset">Сбросить</button></div>
+</div></header>
+<main>
+  <section class="left" aria-label="Доска и просмотр вариантов">
+    <div class="info">
+      <strong id="caption" aria-live="polite"></strong>
+      <button id="flip" aria-label="Перевернуть доску" title="Перевернуть доску"><svg aria-hidden="true"><use href="#asset-flip"/></svg></button>
+    </div>
+    <div id="board" role="img"></div>
+    <nav aria-label="Шаги по выбранной линии">
+      <button id="prev" aria-label="Назад" title="Назад (←)"><svg aria-hidden="true"><use href="#asset-prev"/></svg></button>
+      <div id="progress"></div>
+      <button id="return" class="primary" hidden></button>
+      <button id="next" aria-label="Вперёд" title="Вперёд (→)"><svg aria-hidden="true"><use href="#asset-next"/></svg></button>
+    </nav>
+  </section>
+  <aside aria-label="Разбор партии">
+    <div class="explain">
+      <div class="headline"><h2 id="played"></h2><div id="label"></div></div>
+      <p id="message"></p>
+      <details id="details"><summary id="measure"></summary><p class="small" id="reason"></p></details>
+      <div class="lines">
+        <div class="line" id="reply" role="group" aria-label="Ответ соперника после хода"></div>
+        <div class="line" id="best" role="group" aria-label="Рекомендация вместо сыгранного хода"></div>
+      </div>
+    </div>
+    <div class="tablist">
+      <button id="listTab" aria-controls="moves">Ходы</button>
+      <button id="summaryTab" aria-controls="totals">Итоги</button>
+    </div>
+    <div id="moves"></div>
+    <div id="totals" hidden>
+      <div id="scores"></div>
+      <div id="matches" hidden></div>
+    </div>
+  </aside>
+</main>
+<footer><span>Встроенная партия · Stockfish 16 · 100 000 узлов</span><span>← → листать ходы &nbsp; Esc к партии</span></footer>
+<script>
+"use strict"
+// Снимок demo.pgn и demo.json. В каждой линии показано до трёх полуходов.
+const moves = [
+  {"name":"1.e4","san":"e4","move":"e2e4","fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR","before":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR","expected":[53.45,53.3],"drop":0,"best":[{"name":"1.e4","san":"e4","move":"e2e4","fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR"},{"name":"1...e5","san":"e5","move":"e7e5","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR"}],"reply":[{"name":"1...e5","san":"e5","move":"e7e5","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR"},{"name":"2.Nf3","san":"Nf3","move":"g1f3","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"}],"kind":"top","text":"Первый ход в варианте Stockfish. В ответ чёрные могут сыграть 1...e5."},
+  {"name":"1...e5","san":"e5","move":"e7e5","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR","before":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR","expected":[46.7,46.8],"drop":0,"best":[{"name":"1...e5","san":"e5","move":"e7e5","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR"},{"name":"2.Nf3","san":"Nf3","move":"g1f3","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"}],"reply":[{"name":"2.Nf3","san":"Nf3","move":"g1f3","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"}],"kind":"top","text":"Чёрные выбрали ход Stockfish. Движок предлагает белым вывести коня на f3."},
+  {"name":"2.Nf3","san":"Nf3","move":"g1f3","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R","before":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR","expected":[53.2,53.55],"drop":0,"best":[{"name":"2.Nf3","san":"Nf3","move":"g1f3","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"}],"reply":[{"name":"2...Nc6","san":"Nc6","move":"b8c6","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"},{"name":"3.d4","san":"d4","move":"d2d4","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R"}],"kind":"top","text":"Ход совпал с рекомендацией Stockfish. Чёрные могут ответить 2...Nc6."},
+  {"name":"2...d6","san":"d6","move":"d7d6","fen":"rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R","before":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R","expected":[46.45,43],"drop":3.45,"best":[{"name":"2...Nc6","san":"Nc6","move":"b8c6","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"},{"name":"3.d4","san":"d4","move":"d2d4","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R"}],"reply":[{"name":"3.d4","san":"d4","move":"d2d4","fen":"rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R"},{"name":"3...exd4","san":"exd4","move":"e5d4","fen":"rnbqkbnr/ppp2ppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R"},{"name":"4.Nxd4","san":"Nxd4","move":"f3d4","fen":"rnbqkbnr/ppp2ppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R"}],"kind":"small","text":"У белых появляется возможность сыграть 3.d4. Stockfish предлагает чёрным вывести коня на c6."},
+  {"name":"3.Bc4","san":"Bc4","move":"f1c4","fen":"rnbqkbnr/ppp2ppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R","before":"rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R","expected":[57,52.15],"drop":4.85,"best":[{"name":"3.d4","san":"d4","move":"d2d4","fen":"rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R"},{"name":"3...exd4","san":"exd4","move":"e5d4","fen":"rnbqkbnr/ppp2ppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R"},{"name":"4.Nxd4","san":"Nxd4","move":"f3d4","fen":"rnbqkbnr/ppp2ppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R"}],"reply":[{"name":"3...Be7","san":"Be7","move":"f8e7","fen":"rnbqk1nr/ppp1bppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R"},{"name":"4.O-O","san":"O-O","move":"e1g1","fen":"rnbqk1nr/ppp1bppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1"}],"kind":"small","text":"Stockfish предлагает белым сразу сыграть 3.d4. В ответ на ход слоном чёрные могут сыграть 3...Be7."},
+  {"name":"3...Bg4","san":"Bg4","move":"c8g4","fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R","before":"rnbqkbnr/ppp2ppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R","expected":[47.85,26.7],"drop":21.15,"best":[{"name":"3...Be7","san":"Be7","move":"f8e7","fen":"rnbqk1nr/ppp1bppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R"},{"name":"4.O-O","san":"O-O","move":"e1g1","fen":"rnbqk1nr/ppp1bppp/3p4/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1"}],"reply":[{"name":"4.h3","san":"h3","move":"h2h3","fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N1P/PPPP1PP1/RNBQK2R"},{"name":"4...Bh5","san":"Bh5","move":"g4h5","fen":"rn1qkbnr/ppp2ppp/3p4/4p2b/2B1P3/5N1P/PPPP1PP1/RNBQK2R"},{"name":"5.g4","san":"g4","move":"g2g4","fen":"rn1qkbnr/ppp2ppp/3p4/4p2b/2B1P1P1/5N1P/PPPP1P2/RNBQK2R"}],"kind":"blunder","text":"Белые могут атаковать слона ходом 4.h3. В партии они сыграли 4.Nc3. Вместо 3...Bg4 движок предлагает 3...Be7."},
+  {"name":"4.Nc3","san":"Nc3","move":"b1c3","fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R","before":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R","expected":[73.3,54.8],"drop":18.5,"best":[{"name":"4.h3","san":"h3","move":"h2h3","fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N1P/PPPP1PP1/RNBQK2R"},{"name":"4...Bh5","san":"Bh5","move":"g4h5","fen":"rn1qkbnr/ppp2ppp/3p4/4p2b/2B1P3/5N1P/PPPP1PP1/RNBQK2R"},{"name":"5.g4","san":"g4","move":"g2g4","fen":"rn1qkbnr/ppp2ppp/3p4/4p2b/2B1P1P1/5N1P/PPPP1P2/RNBQK2R"}],"reply":[{"name":"4...Nc6","san":"Nc6","move":"b8c6","fen":"r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R"},{"name":"5.Bb5","san":"Bb5","move":"c4b5","fen":"r2qkbnr/ppp2ppp/2np4/1B2p3/4P1b1/2N2N2/PPPP1PPP/R1BQK2R"},{"name":"5...Nf6","san":"Nf6","move":"g8f6","fen":"r2qkb1r/ppp2ppp/2np1n2/1B2p3/4P1b1/2N2N2/PPPP1PPP/R1BQK2R"}],"kind":"error","text":"Вместо развития коня белые могли атаковать слона ходом 4.h3. Теперь чёрные могут сыграть 4...Nc6."},
+  {"name":"4...g6","san":"g6","move":"g7g6","fen":"rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R","before":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R","expected":[45.2,0.35],"drop":44.85,"best":[{"name":"4...Nc6","san":"Nc6","move":"b8c6","fen":"r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R"},{"name":"5.Bb5","san":"Bb5","move":"c4b5","fen":"r2qkbnr/ppp2ppp/2np4/1B2p3/4P1b1/2N2N2/PPPP1PPP/R1BQK2R"},{"name":"5...Nf6","san":"Nf6","move":"g8f6","fen":"r2qkb1r/ppp2ppp/2np1n2/1B2p3/4P1b1/2N2N2/PPPP1PPP/R1BQK2R"}],"reply":[{"name":"5.Nxe5","san":"Nxe5","move":"f3e5","fen":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R"}],"kind":"blunder","text":"Белые могут забрать пешку на e5 конём. Stockfish предлагает чёрным сначала сыграть 4...Nc6."},
+  {"name":"5.Nxe5","san":"Nxe5","move":"f3e5","fen":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R","before":"rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R","expected":[99.65,99.75],"drop":0,"best":[{"name":"5.Nxe5","san":"Nxe5","move":"f3e5","fen":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R"}],"reply":[{"name":"5...dxe5","san":"dxe5","move":"d6e5","fen":"rn1qkbnr/ppp2p1p/6p1/4p3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R"},{"name":"6.Qxg4","san":"Qxg4","move":"d1g4","fen":"rn1qkbnr/ppp2p1p/6p1/4p3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R"},{"name":"6...Nf6","san":"Nf6","move":"g8f6","fen":"rn1qkb1r/ppp2p1p/5np1/4p3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R"}],"kind":"top","text":"Белые забирают пешку на e5. Stockfish предлагает чёрным взять коня пешкой. В партии чёрные взяли ферзя."},
+  {"name":"5...Bxd1","san":"Bxd1","move":"g4d1","fen":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R","before":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R","expected":[0.25,0],"drop":0.25,"best":[{"name":"5...dxe5","san":"dxe5","move":"d6e5","fen":"rn1qkbnr/ppp2p1p/6p1/4p3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R"},{"name":"6.Qxg4","san":"Qxg4","move":"d1g4","fen":"rn1qkbnr/ppp2p1p/6p1/4p3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R"},{"name":"6...Nf6","san":"Nf6","move":"g8f6","fen":"rn1qkb1r/ppp2p1p/5np1/4p3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R"}],"reply":[{"name":"6.Bxf7+","san":"Bxf7+","move":"c4f7","fen":"rn1qkbnr/ppp2B1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"6...Ke7","san":"Ke7","move":"e8e7","fen":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"kind":"allowed","text":"Чёрные взяли ферзя, но после 6.Bxf7+ король может уйти только на e7. Белые ставят мат ходом 7.Nd5#."},
+  {"name":"6.Bxf7+","san":"Bxf7+","move":"c4f7","fen":"rn1qkbnr/ppp2B1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R","before":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R","expected":[100,100],"drop":0,"best":[{"name":"6.Bxf7+","san":"Bxf7+","move":"c4f7","fen":"rn1qkbnr/ppp2B1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"6...Ke7","san":"Ke7","move":"e8e7","fen":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"reply":[{"name":"6...Ke7","san":"Ke7","move":"e8e7","fen":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"kind":"kept","text":"Слон даёт шах. Единственный ответ чёрных — 6...Ke7. Затем белые ставят мат конём."},
+  {"name":"6...Ke7","san":"Ke7","move":"e8e7","fen":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R","before":"rn1qkbnr/ppp2B1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R","expected":[0,0],"drop":0,"best":[{"name":"6...Ke7","san":"Ke7","move":"e8e7","fen":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R"},{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"reply":[{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"kind":"forced","text":"Единственный легальный ответ на шах слоном. Следующим ходом белые ставят мат."},
+  {"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R","before":"rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R","expected":[100,100],"drop":0,"best":[{"name":"7.Nd5#","san":"Nd5#","move":"c3d5","fen":"rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R"}],"reply":[],"kind":"mate","text":"Конь с d5 даёт шах. Чёрные не могут взять коня или увести короля."}
+]
+const labels = {
+  top: ["★","Лучший","#006b63"],
+  small: ["?!","Неточность","#8d5e0b"],
+  error: ["?","Ошибка","#ac461c"],
+  blunder: ["??","Зевок","#b7323a"],
+  allowed: ["М","Мат допущен","#a02d4d"],
+  kept: ["М","Мат сохранён","#315b97"],
+  forced: ["→","Вынужденный","#53677b"],
+  mate: ["#","Мат","#006b63"]
+}
+const el = id => document.getElementById(id)
+const num = n => n.toFixed(2).replace(".",",")
+const badge = kind => '<span aria-hidden="true" class="mark" style="--tone:'+labels[kind][2]+'">'+labels[kind][0]+'</span>'
+const ordinary = m => ["top","small","error","blunder"].includes(m.kind)
+const side = i => i%2 ? "чёрных" : "белых"
+const filters = {}
+let index=9, mode="", step=0, flipped=false, totals=false, filter=""
+function square(s) {
+  const x = s.charCodeAt(0)-97, y=8-Number(s[1])
+  return flipped ? [7-x,7-y] : [x,y]
+}
+function arrow(uci,color) {
+  const [x,y]=square(uci.slice(0,2)), [xx,yy]=square(uci.slice(2,4))
+  const length=Math.hypot(xx-x,yy-y)*100
+  const angle=Math.atan2(yy-y,xx-x)*180/Math.PI
+  return '<g transform="translate('+(x*100+50)+' '+(y*100+50)+') rotate('+angle+')" fill="'+color+'" opacity=".9">'+
+    '<path d="M12 -7 H'+(length-47)+' V-22 L'+(length-9)+' 0 L'+(length-47)+' 22 V7 H12 Z"/></g>'
+}
+function board(m) {
+  const shown=mode && step ? m[mode][step-1] : m
+  const before=mode==="best" && !step
+  const fen=before ? m.before : shown.fen
+  const squares=fen.replaceAll("/","").replace(/[1-8]/g,n=>".".repeat(+n))
+  const files="abcdefgh"
+  let html=""
+  for(let i=0;i<64;i++){
+    const k=flipped ? 63-i : i
+    const f=files[k%8], r=8-Math.floor(k/8), name=f+r
+    const piece=squares[k]
+    let color=(k%8+r)%2 ? "#92aabe" : "#f3e8d4"
+    if(!before && shown.move.includes(name)) color=mode && step ? "#89d6bf" : "#ffce88"
+    if(!before && /[+#]$/.test(shown.san) && piece==="k") color="#ee917c"
+    html+='<div class="tile" style="background:'+color+'">'
+    if(piece!=="."){
+      const id=(piece===piece.toUpperCase()?"w":"b")+piece.toLowerCase()
+      html+='<svg><use href="#asset-'+id+'"/></svg>'
+    }
+    if(i%8===0) html+='<span class="rank">'+r+'</span>'
+    if(i>=56) html+='<span class="file">'+f+'</span>'
+    if(!mode && shown.move.endsWith(name)) html+=badge(m.kind)
+    html+='</div>'
+  }
+  let paths=""
+  if(before) paths=arrow(m.move,"#bd561d")+arrow(m.best[0].move,"#007c5a")
+  if(mode==="reply" && !step) paths=arrow(m.reply[0].move,"#b02339")
+  el("board").innerHTML=html+'<svg id="arrows" viewBox="0 0 800 800">'+paths+'</svg>'
+  let caption="Партия · после "+m.name
+  if(mode) caption=(mode==="reply" ? "Ответ на " : "Вместо ")+m.name+
+    " · "+(step ? shown.name : before ? "до хода" : "после хода")
+  el("caption").textContent=caption
+  el("board").setAttribute("aria-label",caption+". Снизу "+(flipped?"чёрные":"белые")+". "+fen)
+}
+function renderLines(m) {
+  for(const name of ["reply","best"]){
+    const row=el(name)
+    row.hidden=!m[name].length || (name==="best" && m.best[0].move===m.move)
+    const items=[name==="reply"?"Ответ":"Вместо",...m[name].map(x=>x.name)]
+    row.innerHTML=items.map((title,i)=>{
+      const active=mode===name && step===i
+      return '<button data-line="'+name+'" data-step="'+i+'" class="'+(active?"active":"")+'" aria-pressed="'+active+'">'+title+'</button>'
+    }).join("")
+  }
+  el("reply").parentElement.hidden=el("best").hidden && el("reply").hidden
+}
+function explanation(m) {
+  el("played").textContent=m.name
+  el("label").style.setProperty("--tone",labels[m.kind][2])
+  el("label").innerHTML=badge(m.kind)+labels[m.kind][1]
+  el("message").textContent=m.text
+  const delta="Ожидаемый результат "+side(index)+" "+m.expected.map(n=>num(n)+"%").join(" → ")+". "
+  const reasons={
+    top:"Первый ход варианта движка. По правилу отчёта потеря равна нулю.",
+    small:"Потеря больше 3 и не превышает 8 п.п.",
+    error:"Потеря больше 8 и не превышает 20 п.п.",
+    blunder:"Потеря больше 20 п.п.",
+    allowed:"До взятия движок не показывал мат. После него белые ставят мат в два хода. Разница 0,25 п.п. здесь не определяет категорию.",
+    kept:"И до хода, и после него Stockfish видит мат за белых.",
+    forced:"До хода у чёрных один легальный ответ. У них нет выбора.",
+    mate:"На доске мат. Вариант ответа отсутствует."
+  }
+  el("measure").textContent=ordinary(m) ? "Потеря "+num(m.drop)+" п.п. · Как рассчитано" : "Как определена категория"
+  el("reason").textContent=(ordinary(m)||m.kind==="allowed"?delta:"")+reasons[m.kind]
+}
+function moveButton(i){
+  if(!moves[i])return ""
+  const m=moves[i]
+  return '<button data-index="'+i+'" class="cell" aria-label="'+m.name+', '+labels[m.kind][1]+
+    '" title="'+labels[m.kind][1]+'" aria-pressed="'+(i===index)+'">'+badge(m.kind)+m.san+
+    (ordinary(m)&&m.drop?'<small>−'+num(m.drop)+'</small>':"")+'</button>'
+}
+function moveList(){
+  let result=""
+  for(let i=0;i<moves.length;i+=2){
+    result+='<div class="move-row"><span class="number">'+(1+i/2)+'.</span>'+moveButton(i)+moveButton(i+1)+'</div>'
+  }
+  el("moves").innerHTML=result
+}
+function summary(){
+  let rows='<div class="total-row"><span>Категория</span><b>Белые</b><b>Чёрные</b></div>'
+  for(const [kind,[,name]] of Object.entries(labels)){
+    rows+='<div class="total-row"><span>'+badge(kind)+name+'</span>'
+    for(const n of [0,1]){
+      const key=kind+n
+      filters[key]=moves.map((m,i)=>m.kind===kind && i%2===n ? i : -1).filter(i=>i>=0)
+      const count=filters[key].length
+      rows+='<button data-filter="'+key+'" aria-pressed="'+(key===filter)+'" aria-label="'+
+        name+' у '+side(n)+', '+count+'" '+(count?"":"disabled")+'>'+(count||"—")+'</button>'
+    }
+    rows+='</div>'
+  }
+  el("scores").innerHTML=rows+'<div class="total-row"><strong>Всего</strong><b>7</b><b>6</b></div>'
+  el("matches").hidden=!filter
+  if(filter){
+    el("matches").innerHTML=filters[filter].map(i=>'<button data-index="'+i+'" aria-pressed="'+(i===index)+'">'+moves[i].name+'</button>').join("")+
+      '<button id="clear">Все ходы</button>'
+  }
+}
+function range() {
+  const list=filter ? filters[filter] : moves.map((_,i)=>i)
+  return mode ? [step,moves[index][mode].length+1] : [list.indexOf(index),list.length]
+}
+function render(){
+  const m=moves[index]
+  board(m)
+  explanation(m)
+  renderLines(m)
+  el("listTab").setAttribute("aria-pressed",!totals)
+  el("summaryTab").setAttribute("aria-pressed",totals)
+  el("moves").hidden=totals
+  el("totals").hidden=!totals
+  if(totals)summary()
+  else moveList()
+  const [i,count]=range()
+  el("prev").disabled=i<=0
+  el("next").disabled=i>=count-1
+  el("return").hidden=!mode
+  el("return").textContent="К партии · "+m.name
+  el("progress").hidden=!!mode
+  el("progress").textContent=(filter?"В подборке · ":"Полуход ")+(i+1)+" из "+count
+}
+function select(i){
+  if(i!==index) el("details").open=false
+  index=i
+  step=0
+  mode=""
+}
+function advance(by){
+  const [i,count]=range()
+  if(i+by<0 || i+by>=count)return
+  if(mode)step+=by
+  else select(filter?filters[filter][i+by]:index+by)
+}
+function refresh(){
+  const focus=document.activeElement
+  const active=focus.dataset
+  render()
+  if(!focus.isConnected || focus.disabled || focus.closest("[hidden]")){
+    let target
+    if(active.line) target=mode ? el(mode).children[step] : el(active.line).firstElementChild
+    if(active.filter) target=document.querySelector('[data-filter="'+active.filter+'"]')
+    if(active.index) target=document.querySelector('[data-index="'+index+'"]')
+    if(!target || target.closest("[hidden]")) target=el(totals?"summaryTab":"listTab")
+    target.focus({preventScroll:true})
+  }
+}
+document.addEventListener("click",event=>{
+  const button=event.target.closest("button")
+  if(!button)return
+  const data=button.dataset
+  if(data.line){mode=data.line; step=+data.step}
+  else if(data.index!==undefined)select(+data.index)
+  else if(data.filter){filter=data.filter;select(filters[filter][0])}
+  else switch(button.id){
+    case "prev": advance(-1);break
+    case "next": advance(1);break
+    case "return": select(index);break
+    case "flip": flipped=!flipped;break
+    case "listTab": case "clear": totals=false;filter="";break
+    case "summaryTab": totals=true;break
+    case "reset": select(9);flipped=totals=false;filter="";el("details").open=false;break
+  }
+  refresh()
+  if((data.index!==undefined || data.line || data.filter || button.id==="reset") &&
+     window.innerWidth<=900 && el("board").getBoundingClientRect().top<0){
+    el("caption").scrollIntoView({block:"start"})
+  }
+})
+document.addEventListener("keydown",event=>{
+  if(event.ctrlKey || event.metaKey || event.altKey)return
+  if(event.key==="Escape" && mode) select(index)
+  else if(event.key==="ArrowLeft")advance(-1)
+  else if(event.key==="ArrowRight")advance(1)
+  else return
+  event.preventDefault()
+  refresh()
+})
+render()
+</script>
+</body>
+</html>

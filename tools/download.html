@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Скачать ChessAnalyze {{version}}</title>
+<meta name="description" content="Разбор завершённых шахматных партий с Chess.com, Lichess и из PGN на своём компьютере.">
+<link rel="icon" href="data:image/svg+xml;base64,{{logo}}">
+<style>
+:root{color-scheme:light;--text:#142f46;--sub:#4c6577;--green:#00675e;--line:#d6e2e8;--light:#eff5f5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:16px/1.53 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff}
+.wrap{width:min(1200px,91vw);margin-inline:auto}
+a{color:var(--green);font-weight:620;text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:3px solid #22826d;outline-offset:5px;border-radius:4px}
+header,.brand,nav,.action,footer{display:flex;align-items:center}
+header{height:80px;justify-content:space-between}
+.brand{font-size:21px;font-weight:745;letter-spacing:-.7px;gap:10px}
+nav{gap:32px;font-size:15px}
+nav a,.action a,footer a{text-decoration:none}
+nav a{color:inherit}
+.hero{background:#edf4f5;overflow:hidden}
+.grid{display:grid;grid-template-columns:42% 55%;gap:3%;align-items:center;padding:clamp(38px,5.2vw,74px) 0}
+h1,h2,h3,p,ul,figure{margin:0}
+h1{font-size:clamp(42px,4.5vw,63px);line-height:1.04;letter-spacing:-.052em;max-width:8em;text-wrap:balance;margin:19px 0 23px;font-weight:740}
+h2{font-size:clamp(28px,3vw,37px);letter-spacing:-.035em;line-height:1.14;margin-bottom:24px}
+h3{font-size:21px;letter-spacing:-.03em}
+p,li{color:var(--sub)}
+.lead{max-width:435px;font-size:clamp(16px,1.35vw,19px);text-wrap:pretty}
+.version{font-size:14px;color:var(--green);font-weight:660;display:flex;gap:10px;align-items:center}
+.version::before{content:"";display:inline-block;background:#008676;width:9px;height:9px;border-radius:50%}
+.action{margin:29px 0 10px;gap:19px;flex-wrap:wrap;font-size:15px}
+.action .primary{display:inline-flex;align-items:center;gap:11px;background:var(--green);color:white;padding:15px 20px;font-size:16px;line-height:1.4;border-radius:11px;text-decoration:none}
+.primary:hover{background:#004e49}
+.hint{font-size:14px;max-width:440px;min-height:1.54em}
+figure{border:1px solid #c6d6de;box-shadow:0 12px 30px #1f46591e,0 2px 6px #16334c0c;border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+section{padding-top:54px}
+.pack{border-top:1px solid var(--line);display:grid;grid-template-columns:23% 1fr 23%;align-items:baseline;gap:2%;padding:21px 0}
+.pack p{font-size:15px}
+.pack div{text-align:right}
+.pack a{white-space:nowrap;display:block}
+small{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+details{border-block:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:610;color:var(--green)}
+.archives{display:grid;grid-template-columns:repeat(4,1fr);margin:17px 0 0;gap:14px}
+.archives small{display:block}
+aside{padding:42px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6%}
+aside h3{margin-bottom:13px;font-size:24px}
+aside p,li{margin:8px 0}
+ul{padding-left:1.25em}
+li::marker{color:var(--green)}
+footer{margin-top:42px;border-top:1px solid var(--line);padding:24px 0 32px;gap:22px;flex-wrap:wrap;font-size:14px}
+footer small{margin-right:auto}
+[hidden]{display:none!important}
+@media(max-width:980px){
+  nav{gap:20px}
+  .grid{grid-template-columns:45% 52%}
+  h1{font-size:45px}
+  .action{gap:12px}
+  .pack{grid-template-columns:22% 1fr 22%}
+  .pack a{white-space:normal}
+}
+@media(max-width:810px){
+  .grid{display:block;max-width:620px}
+  .lead,.hint{max-width:none}
+  figure{margin-top:27px}
+  .pack{grid-template-columns:1fr 1fr;gap:10px}
+  .pack p{grid-area:2/1/3/3}
+  .archives{grid-template-columns:1fr 1fr}
+  aside{display:block;padding-top:10px}
+  aside article{padding-top:28px}
+  nav a:not(:last-child){display:none}
+}
+@media(max-width:480px){
+  header{height:65px}
+  .brand{font-size:18px}
+  .brand img{width:32px;height:32px}
+  h1{font-size:40px}
+  h3{font-size:19px}
+  .action{align-items:flex-start;flex-direction:column}
+  .action .primary{justify-content:center;width:100%}
+  .pack{grid-template-columns:1fr auto}
+  .pack a{font-size:15px}
+  section{padding-top:36px}
+  footer{gap:14px}
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+<div class="brand"><img width="39" height="39" alt="" src="data:image/svg+xml;base64,{{logo}}">ChessAnalyze</div>
+<nav aria-label="Разделы"><a href="#install">Установка</a><a href="#changes">Что нового</a><a href="{{releases}}">GitHub ↗</a></nav>
+</header>
+<main>
+<div class="hero">
+<div class="wrap grid">
+<div>
+<div class="version">Версия {{version}}</div>
+<h1>Разберите свою партию</h1>
+<p class="lead">Найдите игру по нику на Chess.com или Lichess либо откройте PGN. Проверьте свои варианты со Stockfish. Партии и отчёты остаются на вашем компьютере.</p>
+<div class="action">
+<a class="primary" id="download" href="#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" height="21" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Выбрать систему</span></a>
+<a id="more" href="#install" hidden>Другие сборки ↓</a>
+</div>
+<p class="hint" id="hint" aria-live="polite">Windows, Linux и тестовая версия для macOS</p>
+</div>
+<figure><img width="1096" height="762" alt="Разбор мата Легаля в ChessAnalyze. После 5… Bxd1 белые ставят мат в два хода." src="data:image/png;base64,{{screen}}"></figure>
+</div>
+</div>
+<section class="wrap" id="install">
+<h2>Установка</h2>
+<article class="pack">
+<h3>Windows x64</h3>
+<p>Запустите Setup для своего пользователя. Ярлык появится в меню «Пуск». У этого выпуска нет сертификата издателя Windows.</p>
+<div><a id="win" download href="{{win-installer}}">Скачать Setup.exe</a><small>{{win-installer-size}}</small></div>
+</article>
+<article class="pack">
+<h3>Linux x86-64</h3>
+<p>Сохраните AppImage в личной папке и разрешите запуск в свойствах файла. В настройках можно добавить ярлык. Для запуска нужен FUSE.</p>
+<div><a id="linux" download href="{{linux-installer}}">Скачать AppImage</a><small>{{linux-installer-size}}</small></div>
+</article>
+<article class="pack">
+<h3>Ubuntu 24.04</h3>
+<p>Откройте пакет для amd64 в центре приложений. Следующую версию установите таким же способом.</p>
+<div><a id="deb" download href="{{deb}}">Скачать .deb</a><small>{{deb-size}}</small></div>
+</article>
+<article class="pack">
+<h3>macOS 12+</h3>
+<p>Тестовая сборка для Apple Silicon и Intel. Перенесите ChessAnalyze в «Программы». Нет подписи Developer ID и нотариализации. Система может заблокировать запуск.</p>
+<div><a id="mac" download href="{{dmg}}">Скачать .dmg</a><small>{{dmg-size}}</small></div>
+</article>
+<details><summary>Архивы для ручного запуска и исходный код</summary>
+<div class="archives">
+<div><a download href="{{win-archive}}">Windows · ZIP</a><small>{{win-archive-size}}</small></div>
+<div><a download href="{{linux-archive}}">Linux · TAR.GZ</a><small>{{linux-archive-size}}</small></div>
+<div><a download href="{{osx-archive}}">macOS · тест</a><small>{{osx-archive-size}}</small></div>
+<div><a download href="{{source}}">Исходники · ZIP</a><small>{{source-size}}</small></div>
+</div>
+</details>
+</section>
+<aside class="wrap" id="changes">
+<article><h3>Что нового в {{version}}</h3><ul>{{notes}}</ul></article>
+<article><h3>Уже есть библиотека?</h3>
+<p>В прежней версии выберите «Настройки → Копия библиотеки» и закройте программу. Запустите новую версию. Стандартная библиотека откроется автоматически.</p>
+<p>Храните данные в другом месте? Нажмите «У меня уже есть библиотека» и выберите папку или резервную копию.</p>
+</article>
+</aside>
+</main>
+<footer class="wrap"><small>Независимый проект. Аккаунт для запуска не нужен.</small><a download href="{{sums}}">Контрольные суммы</a><a href="{{releases}}">Все выпуски ↗</a></footer>
+<script>
+async function recommend() {
+  const hints = navigator.userAgentData
+  const ua = navigator.userAgent
+  if (hints?.mobile || /Android|iPhone|iPad|CrOS/i.test(ua) || navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)) return
+  const platform = hints?.platform || navigator.platform
+  let x64 = /x86_64|Win64|WOW64|amd64/i.test(ua) && !/arm|aarch/i.test(ua)
+  if (hints?.getHighEntropyValues) {
+    try {
+      const cpu = await hints.getHighEntropyValues(["architecture","bitness"])
+      x64 = cpu.architecture === "x86" && cpu.bitness === "64"
+    } catch {}
+  }
+  const system = /Mac/i.test(platform) ? "mac" : !x64 ? "" : /Win/.test(platform) ? "win" : /Linux/.test(platform) ? "linux" : ""
+  if (!system) return
+  const label = {win:"Скачать для Windows",linux:"Скачать для Linux",mac:"Тест для macOS"}
+  const info = {win:"Setup.exe · x64 · нет подписи Windows",linux:"AppImage · x86-64 · нужен FUSE",mac:"DMG · без подписи Developer ID"}
+  const source = document.getElementById(system)
+  const button = document.getElementById("download")
+  button.href = source.href
+  button.setAttribute("download","")
+  button.querySelector("span").textContent = label[system]
+  document.getElementById("hint").textContent = info[system] + " · " + source.nextElementSibling.textContent
+  document.getElementById("more").hidden = false
+}
+recommend()
+</script>
+</body>
+</html>

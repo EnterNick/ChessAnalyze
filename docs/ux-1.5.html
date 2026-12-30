@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChessAnalyze 1.5 — макет переходов</title>
+<style>
+:root {
+  --ink:#142d46; --muted:#476078; --line:#d6e0e9; --paper:#fff;
+  --bg:#f0f4f7; --teal:#00675f; --mint:#e0f3ee; --rust:#a3390a; --blue:#335995;
+  color:var(--ink); background:var(--bg); font:15px/1.45 "Noto Sans",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+button,select {font:inherit; font-weight:600; color:inherit; padding:8px 13px;
+  background:var(--paper); border:1px solid #c0cfdd; border-radius:8px; cursor:pointer}
+button:hover,select:hover {background:#e8f1f5; border-color:#8ba9bd}
+button:focus-visible,select:focus-visible {outline:3px solid #1368bd; outline-offset:3px}
+button:disabled {background:#edf1f4; color:#637386; border-color:transparent; cursor:default}
+.primary,button[aria-pressed=true] {color:white; border-color:var(--teal); background:var(--teal)}
+.primary:hover,button[aria-pressed=true]:not(.group):hover {background:#00514a}
+header {background:white; border-bottom:1px solid var(--line)}
+.bar,main,footer {width:min(1180px,95%); margin:auto}
+.bar,.inline,.between,.name,.status,.player,nav {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.between,.status,.player {justify-content:space-between}
+.bar {min-height:68px; gap:20px; padding:9px 0}
+.name {font-size:19px; font-weight:750; letter-spacing:-.4px}
+.name svg {width:35px; height:35px}
+nav {gap:4px}
+nav button,.quiet {color:var(--teal); background:transparent; border-color:transparent}
+nav button {color:var(--ink)}
+nav button[aria-current=page],.quiet:hover {background:var(--mint); color:var(--teal)}
+.note {margin-left:auto; color:var(--muted); font-size:13px}
+main {padding:20px 0 0}
+footer {padding:16px 0 22px; color:var(--muted); font-size:13px}
+h1 {font-size:clamp(21px,2.4vw,27px); line-height:1.3; letter-spacing:-.55px}
+h2 {font-size:18px; letter-spacing:-.3px}
+.muted, small {color:var(--muted); font-size:14px}
+.teal {color:var(--teal)}
+.rust {color:var(--rust)}
+.context {min-height:45px; margin-bottom:14px}
+.review {display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:clamp(18px,3vw,44px)}
+.position {max-width:100%; width:clamp(350px,100vh - 333px,574px); margin:auto; align-self:start}
+.status {min-height:50px; border-bottom:1px solid #cbd9e3; padding-bottom:7px; gap:6px}
+.status button {font-size:14px; padding:7px 10px}
+.status strong {font-size:16px}
+.player {height:37px; font-size:14px}
+.player b:before {content:""; display:inline-block; width:12px; height:12px; border-radius:50%;
+  background:var(--ink); border:1px solid #7d93a7; vertical-align:-1px; margin-right:8px}
+.player.white b:before {background:white}
+.board {aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); overflow:hidden; border-radius:5px}
+.square {position:relative; background:#f2e9d8; aspect-ratio:1}
+.dark {background:#94acbf}
+.lit {background:#a1dbcc}
+.dark.lit {background:#6ebead}
+.square svg {position:absolute; width:95%; height:95%; inset:2.5%}
+.square i,.square em {position:absolute; font-size:clamp(9px,1vw,12px); font-style:normal;
+  font-weight:600; line-height:1; color:#2f4862}
+.square i {top:4%; left:5%}
+.square em {bottom:4%; right:5%}
+.sheet {align-self:start; background:white; border-radius:14px; overflow:hidden}
+.block {padding:19px 23px}
+.block + .block {border-top:1px solid var(--line)}
+.label {font-size:13px; font-weight:600; color:var(--muted)}
+.moves {display:flex; gap:5px; align-items:center; flex-wrap:wrap}
+.moves button {padding:7px 10px; min-height:36px; border:0; background:#edf3f7}
+.moves button:hover {background:#dce7ed}
+.moves button[aria-pressed=true] {background:var(--teal)}
+.path {position:relative; padding:12px 0 3px 24px; margin-left:12px}
+.path:before,.path:after {content:""; border-left:2px solid #afc1d0; position:absolute; left:0; top:0}
+.path:before {width:18px; height:24px; border-bottom:2px solid #afc1d0; border-radius:0 0 0 9px}
+.path:not(:last-child):after {bottom:0}
+.path .label {display:block; margin-bottom:5px}
+.path.active .label {color:var(--teal)}
+.path.active:before {border-color:var(--teal)}
+.path.preview .label {color:var(--blue)}
+.path.preview button[aria-pressed=true] {background:var(--blue)}
+.line-start {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.line-start button {font-size:14px}
+.summary {display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:10px}
+.summary strong {display:block; font-size:20px; margin-top:2px}
+.explain {font-size:14px; margin:9px 0 0; color:var(--muted)}
+.pager {display:flex; align-items:center; gap:8px; margin-top:6px; justify-content:space-between}
+.pager button {flex:1; padding-inline:5px}
+.examples-nav {row-gap:5px; column-gap:5px}
+.examples-nav button {padding:7px; font-size:14px}
+@media(min-width:821px) and (max-height:785px){
+  .bar {min-height:54px;padding:5px 0}
+  main {padding-top:10px}
+  .context {min-height:36px;margin-bottom:8px}
+  .position {width:clamp(350px,100vh - 294px,574px)}
+  .player {height:32px}
+  .block {padding-block:15px}
+}
+body[data-mode=pv] .status strong {color:var(--blue)}
+.focusline {display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px}
+.focusline button {font-size:14px}
+.analytics {display:grid; grid-template-columns:minmax(0,1.23fr) minmax(0,1fr); gap:20px}
+.hero {padding-top:23px}
+.metric {display:flex; flex-wrap:wrap; align-items:center; gap:6px 17px; margin:10px 0 16px}
+.metric strong {font-size:42px; letter-spacing:-1.6px; line-height:1.25}
+.meter {background:#e5edf2; height:12px; width:100%; border-radius:3px; overflow:hidden}
+.meter span {background:var(--teal); display:block; height:100%}
+.band {font-size:14px; margin:5px 0 19px}
+.group {display:grid; grid-template-columns:1fr max-content; text-align:left; width:100%;
+  gap:7px 16px; padding:14px 12px; margin-top:11px; font-size:14px}
+.group .meter {grid-column:1/-1; height:8px}
+.group[aria-pressed=true],.source[data-active=true] {border-color:var(--teal); color:var(--ink); background:var(--mint)}
+.group[aria-pressed=true] .meter {background:#c9e0db}
+.source {display:grid; grid-template-columns:1fr auto auto; text-align:left; align-items:center; gap:3px 14px;
+  width:100%; min-height:63px; border-radius:6px; padding:11px 12px; border:1px solid transparent;
+  border-bottom-color:var(--line)}
+.source small {font-weight:400}
+.source span {grid-row:1/3; grid-column:2}
+.source i {grid-row:1/3; grid-column:3; font-style:normal; color:var(--teal); font-size:20px}
+#examples {max-height:clamp(235px,100vh - 410px,500px); overflow:auto; padding:4px; margin:10px -4px 0}
+#examples button:focus-visible {outline-offset:-3px}
+.select-list {margin:14px 0; gap:7px}
+.select-list button {font-size:14px; padding:7px 10px}
+.empty {padding:16px 0}
+.empty p {margin-bottom:14px}
+.compact {display:none}
+@media (max-width:1020px) {
+  .block {padding:15px 16px} .review,.analytics {gap:14px}
+  .moves button {padding:7px 8px; font-size:14px}
+  .bar {gap:8px} .status strong {font-size:14px}
+}
+@media (max-width:820px) {
+  .review,.analytics {grid-template-columns:100%}
+  .compact {display:block}
+  #results {width:100%;margin-top:13px}
+  #overview {margin-bottom:10px}
+  .analytics.list .sheet:first-child,.analytics.summary .sheet:last-child {display:none}
+  .bar,main,footer {width:min(590px,94%)} .bar {justify-content:space-between}
+  .note {display:none} main {padding-top:11px}
+  .position {width:100%} .board {max-width:min(100%,max(320px,58vh));margin:auto}
+  .status {min-height:45px}
+  #examples {max-height:none} .player {height:29px}
+}
+@media (max-width:499px) {
+  .name {font-size:16px; gap:6px} .name svg {height:29px; width:29px}
+  nav button {padding:6px; font-size:13px} .bar {min-height:53px; gap:3px}
+  .status button,.status strong,.muted,.source small {font-size:13px}
+  .status button {padding:6px}
+  .player {font-size:13px} .context {margin-bottom:9px}
+  .path {padding-left:17px; margin-left:5px} .path:before {width:11px}
+  .block {padding:14px} .group {padding:12px 8px; gap:6px}
+  .moves button {padding:6px 7px} h2 {font-size:17px}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="piece-logo" viewBox="0 0 64 64" ><rect width="64" height="64" rx="17" fill="#163249"/><path d="M15 50h32M40 43h8Q51 22 32 17l-9-6 1 11-12 12 5 6 14-7-10 10h10" stroke="#eefff9" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="27" r="2" fill="#62d9c6"/><path d="m43 9 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" fill="#69dfc8"/></symbol>
+<symbol id="piece-P" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 55Q17 49 23 46Q28 40 28 32A10 10 0 1 1 40 32Q40 40 45 46Q51 49 51 55Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M24 47H44"/></symbol>
+<symbol id="piece-N" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></symbol>
+<symbol id="piece-B" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></symbol>
+<symbol id="piece-R" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></symbol>
+<symbol id="piece-Q" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M14 56L16 50L22 45L11 21L26 32L23 16L32 29L34 12L37 29L46 16L42 32L57 21L46 45L52 50L54 56Z"/>
+      <circle cx="11" cy="21" r="3"/><circle cx="23" cy="16" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="46" cy="16" r="3"/><circle cx="57" cy="21" r="3"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M23 39Q34 36 45 39M25 45H43M21 51H47"/></symbol>
+<symbol id="piece-K" viewBox="0 0 68 68" fill="#fffdf7" stroke="#192d47" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M31 6H37V10H42V16H37V21C55 12 61 29 47 40L45 45L52 51V56H16V51L23 45L21 40C7 29 13 12 31 21V16H26V10H31Z"/>
+      <path fill="none" stroke="#192d47" stroke-width="2.3" d="M34 23V35M24 39Q34 35 44 39M26 45H42M21 51H47"/></symbol>
+<symbol id="piece-p" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 55Q17 49 23 46Q28 40 28 32A10 10 0 1 1 40 32Q40 40 45 46Q51 49 51 55Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M24 47H44"/></symbol>
+<symbol id="piece-n" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></symbol>
+<symbol id="piece-b" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></symbol>
+<symbol id="piece-r" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></symbol>
+<symbol id="piece-q" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M14 56L16 50L22 45L11 21L26 32L23 16L32 29L34 12L37 29L46 16L42 32L57 21L46 45L52 50L54 56Z"/>
+      <circle cx="11" cy="21" r="3"/><circle cx="23" cy="16" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="46" cy="16" r="3"/><circle cx="57" cy="21" r="3"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M23 39Q34 36 45 39M25 45H43M21 51H47"/></symbol>
+<symbol id="piece-k" viewBox="0 0 68 68" fill="#192d47" stroke="#0e2036" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M31 6H37V10H42V16H37V21C55 12 61 29 47 40L45 45L52 51V56H16V51L23 45L21 40C7 29 13 12 31 21V16H26V10H31Z"/>
+      <path fill="none" stroke="#d4e4f2" stroke-width="2.3" d="M34 23V35M24 39Q34 35 44 39M26 45H42M21 51H47"/></symbol>
+</svg>
+<header><div class="bar">
+  <div class="name"><svg aria-hidden="true"><use href="#piece-logo"/></svg>ChessAnalyze</div>
+  <nav aria-label="Сценарии макета"><button id="review">Разбор</button><button id="stats">Статистика</button></nav>
+  <span class="note">Макет 1.5 · одна партия · без записи на диск</span>
+</div></header>
+<main id="main"></main>
+<footer>Интерактивный макет 1.5. Выбирайте ходы в списке. Доска показывает готовые позиции. Изменения действуют до перезагрузки страницы.</footer>
+<script>
+'use strict'
+// Партия Mainline_Novelty — erik. Stockfish 19, 30 000 узлов, один поток, 32 МиБ.
+// Для каждого полухода указаны нотация, расстановка фигур и поля хода.
+const moves = [
+{"at":["1. e4","rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR","e2e4"],"pv":[["1. e4","rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR","e2e4"],["1…c5","rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR","c7c5"],["2. Nf3","rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R","g1f3"]],"alt":[],"e":"+0,23","loss":0,"phase":"Дебют"},
+{"at":["1…d6","rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR","d7d6"],"pv":[["1…c5","rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR","c7c5"],["2. Nf3","rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R","g1f3"],["2…d6","rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R","d7d6"]],"alt":[],"e":"+0,49","loss":3.85,"phase":"Дебют"},
+{"at":["2. d4","rnbqkbnr/ppp1pppp/3p4/8/3PP3/8/PPP2PPP/RNBQKBNR","d2d4"],"pv":[["2. d4","rnbqkbnr/ppp1pppp/3p4/8/3PP3/8/PPP2PPP/RNBQKBNR","d2d4"],["2…e5","rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/8/PPP2PPP/RNBQKBNR","e7e5"],["3. Nc3","rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/2N5/PPP2PPP/R1BQKBNR","b1c3"]],"alt":[],"e":"+0,40","loss":0,"phase":"Дебют"},
+{"at":["2…Nf6","rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR","g8f6"],"pv":[["2…Nf6","rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR","g8f6"],["3. Nc3","rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/2N5/PPP2PPP/R1BQKBNR","b1c3"],["3…e5","rnbqkb1r/ppp2ppp/3p1n2/4p3/3PP3/2N5/PPP2PPP/R1BQKBNR","e7e5"]],"alt":[],"e":"+0,51","loss":0,"phase":"Дебют"},
+{"at":["3. Nc3","rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/2N5/PPP2PPP/R1BQKBNR","b1c3"],"pv":[["3. Bd3","rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/3B4/PPP2PPP/RNBQK1NR","f1d3"],["3…e5","rnbqkb1r/ppp2ppp/3p1n2/4p3/3PP3/3B4/PPP2PPP/RNBQK1NR","e7e5"],["4. Nf3","rnbqkb1r/ppp2ppp/3p1n2/4p3/3PP3/3B1N2/PPP2PPP/RNBQK2R","g1f3"]],"alt":[],"e":"+0,35","loss":2.85,"phase":"Дебют"},
+{"at":["3…g6","rnbqkb1r/ppp1pp1p/3p1np1/8/3PP3/2N5/PPP2PPP/R1BQKBNR","g7g6"],"pv":[["3…e5","rnbqkb1r/ppp2ppp/3p1n2/4p3/3PP3/2N5/PPP2PPP/R1BQKBNR","e7e5"],["4. dxe5","rnbqkb1r/ppp2ppp/3p1n2/4P3/4P3/2N5/PPP2PPP/R1BQKBNR","d4e5"],["4…dxe5","rnbqkb1r/ppp2ppp/5n2/4p3/4P3/2N5/PPP2PPP/R1BQKBNR","d6e5"]],"alt":[],"e":"+0,78","loss":11.25,"phase":"Дебют"},
+{"at":["4. Be3","rnbqkb1r/ppp1pp1p/3p1np1/8/3PP3/2N1B3/PPP2PPP/R2QKBNR","c1e3"],"pv":[["4. f4","rnbqkb1r/ppp1pp1p/3p1np1/8/3PPP2/2N5/PPP3PP/R1BQKBNR","f2f4"],["4…Bg7","rnbqk2r/ppp1ppbp/3p1np1/8/3PPP2/2N5/PPP3PP/R1BQKBNR","f8g7"],["5. Be2","rnbqk2r/ppp1ppbp/3p1np1/8/3PPP2/2N5/PPP1B1PP/R1BQK1NR","f1e2"]],"alt":[],"e":"+0,67","loss":4.05,"phase":"Дебют"},
+{"at":["4…Bg7","rnbqk2r/ppp1ppbp/3p1np1/8/3PP3/2N1B3/PPP2PPP/R2QKBNR","f8g7"],"pv":[["4…c6","rnbqkb1r/pp2pp1p/2pp1np1/8/3PP3/2N1B3/PPP2PPP/R2QKBNR","c7c6"],["5. Nf3","rnbqkb1r/pp2pp1p/2pp1np1/8/3PP3/2N1BN2/PPP2PPP/R2QKB1R","g1f3"],["5…Bg7","rnbqk2r/pp2ppbp/2pp1np1/8/3PP3/2N1BN2/PPP2PPP/R2QKB1R","f8g7"]],"alt":[],"e":"+0,75","loss":2.95,"phase":"Дебют"},
+{"at":["5. Qd2","rnbqk2r/ppp1ppbp/3p1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR","d1d2"],"pv":[["5. Qd2","rnbqk2r/ppp1ppbp/3p1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR","d1d2"],["5…Nc6","r1bqk2r/ppp1ppbp/2np1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR","b8c6"],["6. f3","r1bqk2r/ppp1ppbp/2np1np1/8/3PP3/2N1BP2/PPPQ2PP/R3KBNR","f2f3"]],"alt":[],"e":"+0,82","loss":0,"phase":"Дебют"},
+{"at":["5…c6","rnbqk2r/pp2ppbp/2pp1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR","c7c6"],"pv":[["5…Nbd7","r1bqk2r/pppnppbp/3p1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR","b8d7"],["6. Nf3","r1bqk2r/pppnppbp/3p1np1/8/3PP3/2N1BN2/PPPQ1PPP/R3KB1R","g1f3"],["6…c5","r1bqk2r/pp1nppbp/3p1np1/2p5/3PP3/2N1BN2/PPPQ1PPP/R3KB1R","c7c5"]],"alt":[],"e":"+0,83","loss":0.8,"phase":"Дебют"},
+{"at":["6. Nf3","rnbqk2r/pp2ppbp/2pp1np1/8/3PP3/2N1BN2/PPPQ1PPP/R3KB1R","g1f3"],"pv":[["6. Bh6","rnbqk2r/pp2ppbp/2pp1npB/8/3PP3/2N5/PPPQ1PPP/R3KBNR","e3h6"],["6…O-O","rnbq1rk1/pp2ppbp/2pp1npB/8/3PP3/2N5/PPPQ1PPP/R3KBNR","e8g8"],["7. Bxg7","rnbq1rk1/pp2ppBp/2pp1np1/8/3PP3/2N5/PPPQ1PPP/R3KBNR","h6g7"]],"alt":[],"e":"+0,65","loss":7.2,"phase":"Дебют"},
+{"at":["6…Bg4","rn1qk2r/pp2ppbp/2pp1np1/8/3PP1b1/2N1BN2/PPPQ1PPP/R3KB1R","c8g4"],"pv":[["6…Bg4","rn1qk2r/pp2ppbp/2pp1np1/8/3PP1b1/2N1BN2/PPPQ1PPP/R3KB1R","c8g4"],["7. O-O-O","rn1qk2r/pp2ppbp/2pp1np1/8/3PP1b1/2N1BN2/PPPQ1PPP/2KR1B1R","e1c1"],["7…b5","rn1qk2r/p3ppbp/2pp1np1/1p6/3PP1b1/2N1BN2/PPPQ1PPP/2KR1B1R","b7b5"]],"alt":[],"e":"+0,73","loss":0,"phase":"Дебют"},
+{"at":["7. Bc4","rn1qk2r/pp2ppbp/2pp1np1/8/2BPP1b1/2N1BN2/PPPQ1PPP/R3K2R","f1c4"],"pv":[["7. h3","rn1qk2r/pp2ppbp/2pp1np1/8/3PP1b1/2N1BN1P/PPPQ1PP1/R3KB1R","h2h3"],["7…Bxf3","rn1qk2r/pp2ppbp/2pp1np1/8/3PP3/2N1Bb1P/PPPQ1PP1/R3KB1R","g4f3"],["8. gxf3","rn1qk2r/pp2ppbp/2pp1np1/8/3PP3/2N1BP1P/PPPQ1P2/R3KB1R","g2f3"]],"alt":[],"e":"+0,26","loss":10.7,"phase":"Дебют"},
+{"at":["7…b5","rn1qk2r/p3ppbp/2pp1np1/1p6/2BPP1b1/2N1BN2/PPPQ1PPP/R3K2R","b7b5"],"pv":[["7…b5","rn1qk2r/p3ppbp/2pp1np1/1p6/2BPP1b1/2N1BN2/PPPQ1PPP/R3K2R","b7b5"],["8. Bd3","rn1qk2r/p3ppbp/2pp1np1/1p6/3PP1b1/2NBBN2/PPPQ1PPP/R3K2R","c4d3"],["8…Nbd7","r2qk2r/p2nppbp/2pp1np1/1p6/3PP1b1/2NBBN2/PPPQ1PPP/R3K2R","b8d7"]],"alt":[],"e":"+0,35","loss":0,"phase":"Дебют"},
+{"at":["8. Bb3","rn1qk2r/p3ppbp/2pp1np1/1p6/3PP1b1/1BN1BN2/PPPQ1PPP/R3K2R","c4b3"],"pv":[["8. Bd3","rn1qk2r/p3ppbp/2pp1np1/1p6/3PP1b1/2NBBN2/PPPQ1PPP/R3K2R","c4d3"],["8…Nbd7","r2qk2r/p2nppbp/2pp1np1/1p6/3PP1b1/2NBBN2/PPPQ1PPP/R3K2R","b8d7"],["9. e5","r2qk2r/p2nppbp/2pp1np1/1p2P3/3P2b1/2NBBN2/PPPQ1PPP/R3K2R","e4e5"]],"alt":[],"e":"-0,06","loss":3.65,"phase":"Дебют"},
+{"at":["8…a5","rn1qk2r/4ppbp/2pp1np1/pp6/3PP1b1/1BN1BN2/PPPQ1PPP/R3K2R","a7a5"],"pv":[["8…b4","rn1qk2r/p3ppbp/2pp1np1/8/1p1PP1b1/1BN1BN2/PPPQ1PPP/R3K2R","b5b4"],["9. Na4","rn1qk2r/p3ppbp/2pp1np1/8/Np1PP1b1/1B2BN2/PPPQ1PPP/R3K2R","c3a4"],["9…Nxe4","rn1qk2r/p3ppbp/2pp2p1/8/Np1Pn1b1/1B2BN2/PPPQ1PPP/R3K2R","f6e4"]],"alt":[],"e":"+0,40","loss":4.45,"phase":"Дебют"},
+{"at":["9. a3","rn1qk2r/4ppbp/2pp1np1/pp6/3PP1b1/PBN1BN2/1PPQ1PPP/R3K2R","a2a3"],"pv":[["9. e5","rn1qk2r/4ppbp/2pp1np1/pp2P3/3P2b1/1BN1BN2/PPPQ1PPP/R3K2R","e4e5"],["9…Bxf3","rn1qk2r/4ppbp/2pp1np1/pp2P3/3P4/1BN1Bb2/PPPQ1PPP/R3K2R","g4f3"],["10. exf6","rn1qk2r/4ppbp/2pp1Pp1/pp6/3P4/1BN1Bb2/PPPQ1PPP/R3K2R","e5f6"]],"alt":[],"e":"-0,06","loss":4.45,"phase":"Дебют"},
+{"at":["9…Nbd7","r2qk2r/3nppbp/2pp1np1/pp6/3PP1b1/PBN1BN2/1PPQ1PPP/R3K2R","b8d7"],"pv":[["9…Bxf3","rn1qk2r/4ppbp/2pp1np1/pp6/3PP3/PBN1Bb2/1PPQ1PPP/R3K2R","g4f3"],["10. gxf3","rn1qk2r/4ppbp/2pp1np1/pp6/3PP3/PBN1BP2/1PPQ1P1P/R3K2R","g2f3"],["10…Nbd7","r2qk2r/3nppbp/2pp1np1/pp6/3PP3/PBN1BP2/1PPQ1P1P/R3K2R","b8d7"]],"alt":[["9…O-O","rn1q1rk1/4ppbp/2pp1np1/pp6/3PP1b1/PBN1BN2/1PPQ1PPP/R3K2R","e8g8"],["10. h3","rn1q1rk1/4ppbp/2pp1np1/pp6/3PP1b1/PBN1BN1P/1PPQ1PP1/R3K2R","h2h3"]],"e":"+1,33","loss":39.7,"phase":"Дебют"},
+{"at":["10. Ng5","r2qk2r/3nppbp/2pp1np1/pp4N1/3PP1b1/PBN1B3/1PPQ1PPP/R3K2R","f3g5"],"pv":[["10. Ng5","r2qk2r/3nppbp/2pp1np1/pp4N1/3PP1b1/PBN1B3/1PPQ1PPP/R3K2R","f3g5"],["10…e6","r2qk2r/3n1pbp/2pppnp1/pp4N1/3PP1b1/PBN1B3/1PPQ1PPP/R3K2R","e7e6"],["11. f3","r2qk2r/3n1pbp/2pppnp1/pp4N1/3PP1b1/PBN1BP2/1PPQ2PP/R3K2R","f2f3"]],"alt":[],"e":"+1,98","loss":0,"phase":"Дебют"},
+{"at":["10…O-O","r2q1rk1/3nppbp/2pp1np1/pp4N1/3PP1b1/PBN1B3/1PPQ1PPP/R3K2R","e8g8"],"pv":[["10…e6","r2qk2r/3n1pbp/2pppnp1/pp4N1/3PP1b1/PBN1B3/1PPQ1PPP/R3K2R","e7e6"],["11. h3","r2qk2r/3n1pbp/2pppnp1/pp4N1/3PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","h2h3"],["11…h6","r2qk2r/3n1pb1/2pppnpp/pp4N1/3PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","h7h6"]],"alt":[],"e":"+4,04","loss":1,"phase":"Дебют"},
+{"at":["11. h3","r2q1rk1/3nppbp/2pp1np1/pp4N1/3PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","h2h3"],"pv":[["11. h3","r2q1rk1/3nppbp/2pp1np1/pp4N1/3PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","h2h3"],["11…b4","r2q1rk1/3nppbp/2pp1np1/p5N1/1p1PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","b5b4"],["12. Na4","r2q1rk1/3nppbp/2pp1np1/p5N1/Np1PP1b1/PB2B2P/1PPQ1PP1/R3K2R","c3a4"]],"alt":[],"e":"+3,75","loss":0,"phase":"Миттельшпиль"},
+{"at":["11…Bh5","r2q1rk1/3nppbp/2pp1np1/pp4Nb/3PP3/PBN1B2P/1PPQ1PP1/R3K2R","g4h5"],"pv":[["11…b4","r2q1rk1/3nppbp/2pp1np1/p5N1/1p1PP1b1/PBN1B2P/1PPQ1PP1/R3K2R","b5b4"],["12. Na4","r2q1rk1/3nppbp/2pp1np1/p5N1/Np1PP1b1/PB2B2P/1PPQ1PP1/R3K2R","c3a4"],["12…Bh5","r2q1rk1/3nppbp/2pp1np1/p5Nb/Np1PP3/PB2B2P/1PPQ1PP1/R3K2R","g4h5"]],"alt":[],"e":"+3,99","loss":0,"phase":"Миттельшпиль"},
+{"at":["12. g4","r2q1rk1/3nppbp/2pp1np1/pp4Nb/3PP1P1/PBN1B2P/1PPQ1P2/R3K2R","g2g4"],"pv":[["12. g4","r2q1rk1/3nppbp/2pp1np1/pp4Nb/3PP1P1/PBN1B2P/1PPQ1P2/R3K2R","g2g4"],["12…b4","r2q1rk1/3nppbp/2pp1np1/p5Nb/1p1PP1P1/PBN1B2P/1PPQ1P2/R3K2R","b5b4"],["13. Ne2","r2q1rk1/3nppbp/2pp1np1/p5Nb/1p1PP1P1/PB2B2P/1PPQNP2/R3K2R","c3e2"]],"alt":[],"e":"+4,00","loss":0,"phase":"Миттельшпиль"}
+]
+const start = ['Начало партии','rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR','']
+const names = {game:'Партия',pv:'Stockfish',own:'Мой вариант',saved:'Мой вариант',before:'До хода'}
+const el = id => document.getElementById(id)
+const num = (n,places=2) => n.toFixed(places).replace('.',',')
+const count = n => n+' '+(n===1?'ход':n>=2 && n<=4?'хода':'ходов')
+const black = moves.map((_,i)=>i).filter(i=>i%2)
+const saved = new Map()
+let index=17, mode='game', step=0, page='review', threshold=5, phase='', above=true
+let resume='game'
+let linked=false, selection=null, offset=0, showExamples=false
+function button(id,title,css='',active=null,disabled=false) {
+  return '<button id="'+id+'" class="'+css+'"'+(active===null?'':' aria-pressed="'+active+'"')+
+    (disabled?' disabled':'')+'>'+title+'</button>'
+}
+function board([title,fen,move]) {
+  const pos=fen.replaceAll('/','').replace(/[1-8]/g,n=>'.'.repeat(+n))
+  let html='<div class="board" role="img" aria-label="Доска со стороны чёрных. '+title+'">'
+  for(let i=63;i>=0;i--){
+    const file=i%8, rank=8-Math.floor(i/8), letter='abcdefgh'[file], code=letter+rank
+    const light=move.slice(0,2)===code || move.slice(2)===code
+    html+='<div data-square="'+code+'" class="square'+((file+rank)%2?' dark':'')+(light?' lit':'')+'">'+
+      (pos[i]==='.'?'':'<svg aria-hidden="true"><use href="#piece-'+pos[i]+'"/></svg>')+
+      (file===7?'<i>'+rank+'</i>':'')+(rank===8?'<em>'+letter+'</em>':'')+'</div>'
+  }
+  return html+'</div>'
+}
+function line(type) {
+  if(type==='game') return moves.slice(index,index+3).map(r=>r.at)
+  if(type==='before') return [index?moves[index-1].at:start]
+  if(type==='own') return moves[index].alt
+  if(type==='saved') return moves[index].pv.slice(0,saved.get(index)||0)
+  return moves[index].pv
+}
+function branch(type,title){
+  const frames=line(type)
+  if(!frames.length) return ''
+  return '<div class="path '+(type===mode?'active ':'')+(type==='pv'?'preview':'')+'">'+
+    '<span class="label">'+title+(type===mode?' · на доске':'')+'</span><div class="moves">'+
+    frames.map(([move],i)=>button(type+'-'+i,move,'',type===mode && step===i)).join('')+'</div></div>'
+}
+function renderBoard(){
+  const item=moves[index], played=item.at[0], parent=line('before')[0][0]
+  const current=line(mode)[step], game=mode==='game', preview=mode==='pv', before=mode==='before'
+  const turn=(index+(before?0:1+step))%2?'чёрных':'белых'
+  const last=game?index===moves.length-1:step===line(mode).length-1
+  const onRecord=preview && item.pv.slice(0,step+1).every((m,i)=>m[2]===moves[index+i]?.at[2])
+  const canSave=preview && !onRecord && step>=(saved.get(index)||0)
+  const origin=linked?button('return','← К примерам','quiet'):''
+  const back=game?'<small>'+(last?'1–0':'Ход '+turn)+'</small>':button('back','К партии · '+played,'primary')
+  const rows=filtered(), k=rows.indexOf(selection)
+  const browse=linked?'<div class="inline examples-nav">'+origin+
+    button('prevExample','‹ Пред. пример','',null,k<=0)+'<small>'+(k+1)+' из '+rows.length+'</small>'+
+    button('nextExample','След. пример ›','',null,k>=rows.length-1)+'</div>':''
+  const info=before?'Позиция перед '+played:names[mode]+' · '+current[0]
+  const label=before?'Сыграно '+played:game?'Сыгранный ход '+played:'В партии было '+played
+  const status=preview?'Просмотр линии без записи в варианты.':
+    before?'Выберите продолжение из этой позиции.':
+    game?'Отчёт основной партии. Оценка дана за белых.':'Ветка сохранена в макете. Отчёт партии остался прежним.'
+  const saveAction=preview?button('save',canSave?'Сохранить до '+current[0]:onRecord?'Уже в партии':'Уже в моих вариантах','primary',null,!canSave):''
+  const beforeEval=index?moves[index-1].e:''
+  return `<div class="between context"><h1>Mainline_Novelty — erik</h1>${browse||'<span class="muted">4 октября 2009 · Заочные · 1–0</span>'}</div>
+    <div class="review">
+      <section class="position" aria-label="Позиция">
+        <div class="status"><strong aria-live="polite">${info}</strong>${back}</div>
+        <div class="player white"><b>Mainline_Novelty</b><span>1633</span></div>
+        ${board(current)}
+        <div class="player"><b>erik</b><span>1920</span></div>
+        <div class="pager">${button('prev','← Шаг назад','',null,before)}<small>${before?'Далее · '+names[resume]:game?'Партия':(step+1)+' из '+line(mode).length}</small>${button('next','Шаг вперёд →','',null,last&&!before)}</div>
+      </section>
+      <section class="sheet" aria-label="Продолжения">
+        <div class="block">
+          <h2>Продолжения${index?' после '+parent:' из начальной позиции'}</h2>
+          <div class="focusline">${button('before','Показать до '+played,'',before)}<span class="muted">${index%2?'Выбор чёрных':'Выбор белых'}</span></div>
+          <div>
+            ${branch('game','Партия')}
+            ${branch('pv','Stockfish · просмотр')}
+            ${branch('own','Мой вариант')}
+            ${branch('saved','Мой вариант из Stockfish')}
+          </div>
+          <p class="explain">${status}</p>
+          ${saveAction?'<div class="focusline">'+saveAction+'</div>':''}
+        </div>
+        <div class="block">
+          <div class="between"><h2>${label}</h2><small>Stockfish 19 · 30 000 узлов</small></div>
+          <div class="summary">
+            <div><small>Оценка за белых</small><strong>${beforeEval?beforeEval+' → ':''}${item.e}</strong></div>
+            <div><small>Потеря ${index%2?'чёрных':'белых'}</small><strong class="rust">${num(item.loss)} п.п.</strong></div>
+          </div>
+        </div>
+      </section>
+    </div>`
+}
+function subset(part){return black.filter(i=>!part||moves[i].phase===part)}
+function over(ids){return ids.filter(i=>moves[i].loss>threshold)}
+function filtered(){
+  const ids=subset(phase)
+  return (above?over(ids):ids).sort((a,b)=>moves[b].loss-moves[a].loss||a-b)
+}
+function share(ids){return 100*over(ids).length/ids.length}
+function bar(ids){return '<div aria-hidden="true" class="meter"><span style="width:'+share(ids)+'%"></span></div>'}
+const groups=['','Дебют','Миттельшпиль']
+function breakdown(part,i){
+  const ids=subset(part)
+  return button('group-'+i,'<span>'+(part||'Все стадии')+'</span><span>'+over(ids).length+' из '+ids.length+' · '+num(share(ids),1)+'%</span>'+bar(ids),'group',part===phase)
+}
+function source(i){
+  const at=moves[i]
+  return '<button class="source" data-active="'+(selection===i)+'" id="row-'+i+'"><b>'+at.at[0]+
+    '</b><small>'+at.phase+' · чёрные</small><span class="'+(at.loss>threshold?'rust':'')+'">'+num(at.loss)+' п.п.</span><i aria-hidden="true">›</i></button>'
+}
+function renderStats(){
+  const ids=subset(phase), hits=over(ids), rows=filtered()
+  return `<div class="between context"><h1>Статистика игрока erik</h1><span class="muted">Чёрные · 4 октября 2009 · 1 партия · 1 отчёт</span></div>
+    <div class="analytics ${showExamples?'list':'summary'}">
+      <section class="sheet">
+        <div class="block hero">
+          <div class="between"><h2>Доля ходов с потерей</h2>
+            <label>свыше <select id="threshold" aria-label="Порог потери">${[1,3,5,10,15,40].map(n=>'<option value="'+n+'" '+(n===threshold?'selected':'')+'>'+n+' п.п.</option>').join('')}</select></label>
+          </div>
+          <div class="metric" aria-live="polite"><strong class="teal">${num(share(black),1)}%</strong><span>За партию · ${over(black).length} из ${black.length} оценённых ходов</span></div>
+          ${bar(black)}
+          <div class="between band muted"><span>0%</span><span>100%</span></div>
+          <p class="explain">Потеря измеряется в процентных пунктах ожидаемого результата. Здесь учтены только сыгранные ходы erik.</p>
+        </div>
+        <div class="block"><h2>По стадиям партии</h2>
+          <p class="explain">Выберите стадию, чтобы отобрать примеры.</p>${groups.map(breakdown).join('')}
+          ${button('results','К примерам · '+count(rows.length),'primary compact')}
+        </div>
+      </section>
+      <section class="sheet">
+        <div class="block">
+          ${button('overview','← К сводке','quiet compact')}
+          <div class="between"><h2>Примеры · ${phase||'все стадии'}</h2><small>${count(rows.length)}</small></div>
+          <p class="explain">Mainline_Novelty — erik · 1–0</p>
+          <div class="inline select-list">${button('above','Свыше '+threshold+' п.п. · '+hits.length,'',above)}${button('all','Оценённые · '+ids.length,'',!above)}</div>
+          <div class="between"><span class="label">Ход в партии</span><span class="label">Потеря ↓</span></div>
+          <div id="examples" aria-live="polite">${rows.length?rows.map(source).join(''):'<div class="empty"><p>Все ходы в этой группе укладываются в порог.</p>'+button('show','Показать оценённые ходы','primary')+'</div>'}</div>
+        </div>
+        <div class="block muted">Stockfish 19 · 30 000 узлов · 1 поток · 32 МиБ</div>
+      </section>
+    </div>`
+}
+function paint(focus){
+  document.body.dataset.mode=mode
+  for(const name of ['stats','review']) el(name).setAttribute('aria-current',name===page?'page':'false')
+  el('main').innerHTML=page==='stats'?renderStats():renderBoard()
+  if(el('examples')) el('examples').scrollTop=offset
+  const target=el(focus)
+  if(target) target.focus({preventScroll:true})
+}
+function choose(next,kind='game',at=0){
+  if(kind!=='before') resume=kind
+  index=next; mode=kind; step=at
+}
+function sample(i){
+  selection=i; linked=true; choose(i); page='review'
+  window.scrollTo(0,0)
+}
+function resetList(){selection=null; offset=0; linked=false}
+function act(id){
+  let focus=id
+  const [action,n]=id.split('-')
+  if(action==='stats'||action==='review'||action==='return'){
+    page=action==='review'?'review':'stats'
+    window.scrollTo(0,0)
+    if(action==='return'&&selection!==null) {showExamples=true; focus='row-'+selection}
+  }else if(action==='overview'||action==='results'){
+    showExamples=action==='results'
+    focus=showExamples?'overview':'group-'+groups.indexOf(phase)
+    window.scrollTo(0,0)
+  }else if(action==='group'){phase=groups[+n]; resetList()}
+  else if(['above','all','show'].includes(action)){above=action==='above';resetList();focus=above?'above':'all'}
+  else if(action==='row'){showExamples=true;offset=el('examples').scrollTop; sample(+n);focus='return'}
+  else if(action==='nextExample'||action==='prevExample'){
+    const rows=filtered(); sample(rows[rows.indexOf(selection)+(action==='nextExample'?1:-1)])
+    focus='return'
+  }else if(action==='game'){choose(index+(+n)); focus='game-0'}
+  else if(['pv','saved','own'].includes(action)){choose(index,action,+n)}
+  else if(action==='save'){saved.set(index,step+1); choose(index,'saved',step);focus='saved-'+step}
+  else if(action==='back'){choose(index); focus='game-0'}
+  else if(action==='before'){choose(index,'before')}
+  else if(action==='prev'||action==='next'){
+    const delta=action==='prev'?-1:1
+    if(mode==='before') choose(index,resume)
+    else if(mode==='game' && index+delta>=0) choose(index+delta)
+    else if(step+delta<0) choose(index,'before')
+    else step+=delta
+    if(mode==='before'||(mode==='game'?index===moves.length-1:step===line(mode).length-1)) focus=mode==='before'?'before':mode+'-'+step
+  }
+  paint(focus)
+  if(action==='return') el(focus)?.scrollIntoView({block:'nearest'})
+  if(page==='review' && ['game','before','pv','own','saved','save'].includes(action) &&
+      document.querySelector('.status').getBoundingClientRect().top<0) {
+    document.querySelector('.status').scrollIntoView()
+  }
+}
+document.addEventListener('click',event=>{
+  const target=event.target.closest('button')
+  if(target) act(target.id)
+})
+document.addEventListener('change',event=>{
+  if(event.target.id==='threshold'){threshold=+event.target.value;resetList();paint('threshold')}
+})
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && el('overview')?.offsetWidth) {act('overview');return}
+  if(page!=='review'||event.ctrlKey||event.metaKey||event.altKey) return
+  const id={Escape:'back',ArrowRight:'next',ArrowLeft:'prev'}[event.key]
+  if(id && el(id) && !el(id).disabled){event.preventDefault();act(id)}
+})
+paint()
+</script>
+</body>
+</html>

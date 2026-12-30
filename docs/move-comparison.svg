@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1160" height="760" viewBox="0 0 1160 760">
+  <title>Сравнение ходов в партии Mainline_Novelty — erik</title>
+  <desc>Доска со стороны чёрных после 9. a3. Ход партии — конь с b8 на d7. Stockfish предлагает взять коня f3 слоном с g4. Оценка за белых изменилась с +0,01 до +1,49.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "DejaVu Sans", sans-serif; fill: #19273c }
+      .small { font-size: 15px; letter-spacing: 1.4px; font-weight: bold; fill: #556274 }
+      .name { font-size: 22px; font-weight: bold }
+      .muted { font-size: 17px; fill: #536178 }
+      .white { fill: #fffaf0; color: #16283e; stroke: #16283e }
+      .black { fill: #182b44; color: #d3e2f1; stroke: #0e1e33 }
+      .detail { fill: none; stroke: currentColor; stroke-width: 2.4 }
+    </style>
+    <pattern id="grid" width="136" height="136" patternUnits="userSpaceOnUse">
+      <path fill="#f3e7d2" d="M0 0h136v136H0z"/>
+      <path fill="#92aabe" d="M68 0h68v68H68zM0 68h68v68H0z"/>
+    </pattern>
+    <g id="p"><path d="M17 55Q17 49 23 46Q28 40 28 32A10 10 0 1 1 40 32Q40 40 45 46Q51 49 51 55Z"/>
+      <path class="detail" d="M24 47H44"/></g>
+    <g id="r"><path d="M15 13H23V20H30V13H38V20H45V13H53V26L46 31V45L53 51V56H15V51L22 45V31L15 26Z"/>
+      <path class="detail" d="M21 27H47M25 33H43M25 45H43M21 51H47"/></g>
+    <g id="n"><path d="M17 56V50Q23 43 33 37L35 30L23 36L15 35L12 29L24 17L26 9L34 14Q55 13 54 50V56Z"/>
+      <path class="detail" d="M36 19Q50 22 49 43M22 50H50M25 24L28 23M17 30L18 29"/></g>
+    <g id="b"><path d="M13 55Q15 49 26 45L27 40C10 31 27 19 32 15A4 4 0 1 1 36 15C41 19 58 31 41 40L42 45Q53 49 55 55Z"/>
+      <path class="detail" d="M32 31L39 23M27 37H41M29 43H39M20 51H48"/></g>
+    <g id="q"><path d="M14 56L16 50L22 45L11 21L26 32L23 16L32 29L34 12L37 29L46 16L42 32L57 21L46 45L52 50L54 56Z"/>
+      <circle cx="11" cy="21" r="3"/><circle cx="23" cy="16" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="46" cy="16" r="3"/><circle cx="57" cy="21" r="3"/>
+      <path class="detail" d="M23 39Q34 36 45 39M25 45H43M21 51H47"/></g>
+    <g id="k"><path d="M31 6H37V10H42V16H37V21C55 12 61 29 47 40L45 45L52 51V56H16V51L23 45L21 40C7 29 13 12 31 21V16H26V10H31Z"/>
+      <path class="detail" d="M34 23V35M24 39Q34 35 44 39M26 45H42M21 51H47"/></g>
+  </defs>
+  <path fill="#faf9f6" d="M0 0H1160V760H0Z"/>
+  <path d="M638 46V714" stroke="#d9dde1"/>
+  <circle cx="69" cy="60" r="10" stroke="#18283c" stroke-width="2" fill="#fffaf0"/>
+  <text x="91" y="68" class="name">Mainline_Novelty</text>
+  <text x="600" y="67" text-anchor="end" class="muted">Белые</text>
+  <g transform="translate(56 94)">
+    <rect width="544" height="544" rx="6" fill="url(#grid)"/>
+    <path d="M408 476h68v68h-68zM272 408h68v68h-68z" fill="#f8b96d"/>
+    <path d="M68 204h68v68H68zM136 136h68v68h-68z" fill="#75d9c0"/>
+    <g stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#r" class="white" x="0" y="0"/>
+    <use xlink:href="#k" class="white" x="204" y="0"/>
+    <use xlink:href="#r" class="white" x="476" y="0"/>
+    <use xlink:href="#p" class="white" x="0" y="68"/>
+    <use xlink:href="#p" class="white" x="68" y="68"/>
+    <use xlink:href="#p" class="white" x="136" y="68"/>
+    <use xlink:href="#q" class="white" x="272" y="68"/>
+    <use xlink:href="#p" class="white" x="340" y="68"/>
+    <use xlink:href="#p" class="white" x="408" y="68"/>
+    <use xlink:href="#n" class="white" x="136" y="136"/>
+    <use xlink:href="#b" class="white" x="204" y="136"/>
+    <use xlink:href="#n" class="white" x="340" y="136"/>
+    <use xlink:href="#b" class="white" x="408" y="136"/>
+    <use xlink:href="#p" class="white" x="476" y="136"/>
+    <use xlink:href="#b" class="black" x="68" y="204"/>
+    <use xlink:href="#p" class="white" x="204" y="204"/>
+    <use xlink:href="#p" class="white" x="272" y="204"/>
+    <use xlink:href="#p" class="black" x="408" y="272"/>
+    <use xlink:href="#p" class="black" x="476" y="272"/>
+    <use xlink:href="#p" class="black" x="68" y="340"/>
+    <use xlink:href="#n" class="black" x="136" y="340"/>
+    <use xlink:href="#p" class="black" x="272" y="340"/>
+    <use xlink:href="#p" class="black" x="340" y="340"/>
+    <use xlink:href="#p" class="black" x="0" y="408"/>
+    <use xlink:href="#b" class="black" x="68" y="408"/>
+    <use xlink:href="#p" class="black" x="136" y="408"/>
+    <use xlink:href="#p" class="black" x="204" y="408"/>
+    <use xlink:href="#r" class="black" x="0" y="476"/>
+    <use xlink:href="#k" class="black" x="204" y="476"/>
+    <use xlink:href="#q" class="black" x="272" y="476"/>
+    <use xlink:href="#n" class="black" x="408" y="476"/>
+    <use xlink:href="#r" class="black" x="476" y="476"/>
+    </g>
+    <path d="M420 499L335 456" stroke="#b54816" stroke-width="9" stroke-linecap="round"/>
+    <path d="M319 448L347 447L336 469Z" fill="#b54816"/>
+    <path d="M119 221L145 195" stroke="#007260" stroke-width="9" stroke-linecap="round"/>
+    <path d="M154 186L148 209L131 192Z" fill="#007260"/>
+    <g text-anchor="middle" font-size="16">
+      <text x="34" y="571">h</text><text x="-20" y="40">1</text>
+      <text x="102" y="571">g</text><text x="-20" y="108">2</text>
+      <text x="170" y="571">f</text><text x="-20" y="176">3</text>
+      <text x="238" y="571">e</text><text x="-20" y="244">4</text>
+      <text x="306" y="571">d</text><text x="-20" y="312">5</text>
+      <text x="374" y="571">c</text><text x="-20" y="380">6</text>
+      <text x="442" y="571">b</text><text x="-20" y="448">7</text>
+      <text x="510" y="571">a</text><text x="-20" y="516">8</text>
+    </g>
+  </g>
+  <circle cx="69" cy="705" r="11" fill="#18283c"/>
+  <text x="91" y="713" class="name">erik</text>
+  <text x="600" y="712" text-anchor="end" class="muted">Чёрные · ходят</text>
+  <g transform="translate(680 0)">
+    <text y="66" class="small">ПОЗИЦИЯ ПОСЛЕ 9. a3</text>
+    <text y="123" font-size="40" font-weight="bold">Два хода за чёрных</text>
+    <path d="M0 153H430M0 295H430M0 445H430" stroke="#d9dde1"/>
+    <g transform="translate(0 185)">
+      <path d="M0 0H24" stroke="#b54816" stroke-width="5"/><path d="M31 0L21 -7V7Z" fill="#b54816"/>
+      <text x="44" y="6" class="small">В ПАРТИИ</text>
+      <text y="50" font-size="30" font-weight="bold">9... Nbd7</text>
+      <text y="84" font-size="20">Конь с b8 выходит на d7.</text>
+    </g>
+    <g transform="translate(0 327)">
+      <path d="M0 0H24" stroke="#007260" stroke-width="5"/><path d="M31 0L21 -7V7Z" fill="#007260"/>
+      <text x="44" y="6" class="small">ВАРИАНТ STOCKFISH</text>
+      <text y="50" font-size="30" font-weight="bold">9... Bxf3</text>
+      <text y="84" font-size="20">10. gxf3 Nbd7 11. h4</text>
+    </g>
+    <text y="485" class="small">ОЦЕНКА ЗА БЕЛЫХ ПОСЛЕ 9... Nbd7</text>
+    <text y="528" font-size="30" font-weight="bold">+0,01  →  +1,49</text>
+    <g transform="translate(2 680)">
+      <polygon points="0,0 0,-18 18,-18 36,-22 54,-27 72,-25 90,-27 108,-34 126,-31 144,-34 162,-34 180,-32 198,-31 216,-31 234,-9 252,-12 270,-2 288,-14 306,0 324,-64 342,-57 360,-111 378,-108 396,-106 414,-109 414,0" fill="#dfe7ef"/>
+      <path d="M0 0H414" stroke="#8995a3"/>
+      <polyline points="0,-18 18,-18 36,-22 54,-27 72,-25 90,-27 108,-34 126,-31 144,-34 162,-34 180,-32 198,-31 216,-31 234,-9 252,-12 270,-2 288,-14 306,0 324,-64 342,-57 360,-111 378,-108 396,-106 414,-109" fill="none" stroke="#365a7c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M306 0L324 -64" stroke="#b54816" stroke-width="4"/>
+      <circle cx="324" cy="-64" r="6" fill="#b54816" stroke="#faf9f6" stroke-width="2"/>
+      <path d="M314 -64H279" stroke="#b54816" stroke-width="1.5"/>
+      <text x="270" y="-58" text-anchor="end" font-size="17" font-weight="bold">9... Nbd7</text>
+      <text y="32" class="muted">Начало</text>
+      <text x="414" y="32" text-anchor="end" class="muted">12. g4</text>
+    </g>
+  </g>
+</svg>
