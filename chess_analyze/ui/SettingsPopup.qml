@@ -207,15 +207,45 @@ Popup {
                 color: Style.secondary
                 Layout.fillWidth: true
             }
-            OptionCheck {
-                objectName: "showCategories"
-                text: "Показывать категории ходов и пояснения"
-                checked: config.desk.categories
-                font.family: Style.family
-                font.pixelSize: 13
-                palette.windowText: Style.ink
-                palette.highlight: Style.accent
-                onToggled: config.desk.setCategories(checked)
+            GridLayout {
+                Layout.fillWidth: true
+                columns: width < 380 ? 1 : 2
+                columnSpacing: 12
+                OptionCheck {
+                    objectName: "showCategories"
+                    text: "Категории и пояснения"
+                    checked: config.desk.categories
+                    onToggled: config.desk.setCategories(checked)
+                }
+                OptionCheck {
+                    objectName: "gradingV2"
+                    text: "Оценка ходов 1.10 · β"
+                    checked: config.desk.gradingV2
+                    enabled: !config.state.busy
+                    onToggled: config.desk.setGradingV2(checked)
+                }
+            }
+            ColumnLayout {
+                visible: config.desk.gradingV2
+                Layout.fillWidth: true
+                spacing: 4
+                LabelText {
+                    text: "Новая шкала учитывает ожидаемые очки и изменение позиции. Она сразу применяется к сохранённым отчётам и статистике."
+                    font.pixelSize: 12; color: Style.secondary
+                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                }
+                OptionCheck {
+                    objectName: "automaticChecks"
+                    text: "Проверять спорные ходы после разбора"
+                    checked: config.desk.automaticChecks
+                    enabled: !config.state.busy
+                    onToggled: config.desk.setAutomaticChecks(checked)
+                }
+                LabelText {
+                    text: "Дополнительно до 15% узлов новой партии. Вручную можно проверить ход через «Почему?»."
+                    font.pixelSize: 12; color: Style.secondary
+                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                }
             }
             RowLayout {
                 Layout.fillWidth: true

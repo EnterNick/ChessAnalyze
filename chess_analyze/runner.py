@@ -10,8 +10,11 @@ from threading import Event, Thread
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from .check_store import Plan, Target, plan_checks, save_check
+from .checks import Check, run_checks
 from .delivery import binary_dir
-from .engine import Budget, EngineError, Profile, analyse, signature
+from .engine import Budget, EngineError, Profile, analyse, cancellable, signature
+from .grading import RULES
 from .library import Library
 
 BUNDLED_ENGINES = {
@@ -76,6 +79,10 @@ class Job:
     quiet: bool = False
     expected_key: str = ""
     saved: dict[str, int] = field(default_factory=dict)
+    control: Plan | None = None
+    checking: int = 0
+    checked: int = 0
+    pending_check: tuple[Target, Check] | None = None
 
 
 class Runner(QObject):
@@ -85,6 +92,7 @@ class Runner(QObject):
     reportStarted = Signal(int, int)
     positionReady = Signal(int, int, int, object)
     reportFinished = Signal(int, int)
+    checksFinished = Signal(int, int)
     notice = Signal(str, bool)
     _event = Signal(int, str, object)
 
@@ -123,13 +131,18 @@ class Runner(QObject):
     @Property("QVariantMap", notify=changed)
     def state(self):
         j = self.job
+        profile = Profile(**self.identity, budget=self.budget) if self.identity else None
         return {
             "path": self.path, "pendingPath": self.pending_path, "bundledPath": self.bundled,
             "builtin": bool(self.path and self.bundled == self.path),
             "name": self.engine_name, "budget": asdict(self.budget),
-            "key": Profile(**self.identity, budget=self.budget).key if self.identity else "",
+            "key": profile.key if profile else "", "engineKey": profile.engine_key if profile else "",
             "queued": bool(j and j.task_id), "busy": bool(j), "testing": bool(j and not j.game_id),
             "stopping": bool(j and self._stop.is_set()), "gameId": j.game_id if j else 0,
+            "checking": bool(j and j.control), "checkPly": j.checking if j else 0,
+            "checkReport": j.report_id if j and j.control else 0,
+            "checkCount": j.checked if j else 0,
+            "checkTotal": len(j.control.targets) if j and j.control else 0,
             "count": j.count if j else 0, "total": j.total if j else 0
         }
 
@@ -195,13 +208,43 @@ class Runner(QObject):
         self.changed.emit()
         self._thread.start()
 
-    def _work(self, serial, path, budget, game, completed, stop):
+    def check_move(self, game_id, report_id, review):
+        if self.job or self.library.grading_rules != RULES:
+            return
+        if not self.path:
+            self.notice.emit("Выберите Stockfish в настройках.", True)
+            return
+        try:
+            plan = plan_checks(self.library, game_id, report_id, review=review)
+        except (sqlite3.Error, ValueError, KeyError) as exc:
+            self.notice.emit(f"Не удалось начать проверку. {exc}", True)
+            return
+        self._serial += 1
+        self._stop = Event()
+        job = Job(self._serial, self.path, plan.budget, game_id, report_id=report_id)
+        self._start_checks(job, plan)
+
+    def _start_checks(self, job, plan):
+        # Reuse the runner's queue slot until all requested pairs have settled.
+        self.job = job
+        job.control = plan
+        job.checking = plan.targets[0].ply
+        self._thread = Thread(target=self._work, daemon=True, name="Stockfish move check",
+                              args=(job.serial, job.path, plan.budget, None, {}, self._stop, plan))
+        self.changed.emit()
+        self._thread.start()
+
+    def _work(self, serial, path, budget, game, completed, stop, control=None):
         def send(key, data):
             if serial == self._serial:
                 self._event.emit(serial, key, data)
 
         try:
-            status = asyncio.run(analyse(Path(path), budget, game, completed, stop, send, self.priority))
+            if control:
+                work = run_checks(Path(path), control.base, budget, control.targets, send, self.priority)
+                status = asyncio.run(cancellable(work, stop))
+            else:
+                status = asyncio.run(analyse(Path(path), budget, game, completed, stop, send, self.priority))
         except EngineError as exc:
             send("error", str(exc))
         except Exception as exc:  # noqa: BLE001 - report worker failures to the Qt event loop.
@@ -217,6 +260,15 @@ class Runner(QObject):
         try:
             if event == "profile":
                 self._opened(job, data)
+            elif event == "checking" and job.control:
+                job.checking = data
+            elif event == "checked" and job.control and not self._stop.is_set():
+                if job.control.automatic:
+                    self._save_check(job, data)
+                else:
+                    # The stop button remains active while UCI shuts down.
+                    # Commit a manual round only once the worker has finished.
+                    job.pending_check = data
             elif event == "position" and not job.error:
                 ply, ev = data
                 self.library.save_position(job.report_id, ply, ev)
@@ -259,8 +311,21 @@ class Runner(QObject):
             self.reportStarted.emit(job.game_id, job.report_id)
 
     def _finish(self, job, result, failed):
-        if job.report_id and job.count == job.total:
-            self.library.finish_report(job.report_id)
+        if job.control:
+            self._checks_finished(job, result, failed)
+            return
+        if job.report_id and job.count == job.total and self.library.finish_report(job.report_id):
+            if (not failed and not job.error and result == "complete" and not self._stop.is_set()
+                    and self.library.grading_rules == RULES
+                    and self.library.setting("automatic_checks", True)):
+                try:
+                    plan = plan_checks(self.library, job.game_id, job.report_id)
+                except (sqlite3.Error, ValueError, KeyError) as exc:
+                    self.notice.emit(f"Не удалось подготовить проверку. {exc}", True)
+                else:
+                    if plan:
+                        self._start_checks(job, plan)
+                        return
         self.job = None
         if job.report_id:
             self.reportFinished.emit(job.game_id, job.report_id)
@@ -280,6 +345,35 @@ class Runner(QObject):
             "incomplete": "Для части позиций нет полной оценки. Повторите поиск."
         }
         self.notice.emit(messages[result], result == "incomplete")
+
+    def _save_check(self, job, data):
+        if data and save_check(self.library.db, job.game_id, job.report_id, *data):
+            job.checked += 1
+        else:
+            job.error = "Отчёт изменился или результат неполный. Проверка не применена."
+            self._stop.set()
+
+    def _checks_finished(self, job, result, failed):
+        self.job = None
+        stopped = result == "stopped" or self._stop.is_set()
+        if not job.control.automatic and not stopped and not failed and not job.error:
+            self._save_check(job, job.pending_check)
+        error = job.error or (result if failed else "")
+        if job.control.automatic:
+            # The full game was committed before its optional verification.
+            self.reportFinished.emit(job.game_id, job.report_id)
+            self.settled.emit(job.task_id, "complete", "")
+        else:
+            if job.checked:
+                self.checksFinished.emit(job.game_id, job.report_id)
+            self.settled.emit(0, "failed" if error else result, error)
+        if error:
+            self.notice.emit(error, True)
+        elif not job.task_id:
+            message = "Проверка остановлена." if stopped else f"Проверено ходов — {job.checked}."
+            if job.control.automatic:
+                message = "Отчёт сохранён. " + message
+            self.notice.emit(message, False)
 
     @Slot()
     def stop(self):

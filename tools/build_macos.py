@@ -10,7 +10,7 @@ import plistlib
 import shutil
 from pathlib import Path
 
-from build import DIST, ROOT, VERSION, add_notices, check_engine
+from build import DIST, ROOT, VERSION, add_notices, check_engine, mac_versions
 
 STARTUP = """#!/bin/sh
 set -eu
@@ -48,7 +48,7 @@ def assemble(inputs: Path, destination=DIST):
         "CFBundleName": "ChessAnalyze", "CFBundleDisplayName": "ChessAnalyze",
         "CFBundleIdentifier": "local.chessanalyze.desktop", "CFBundleExecutable": "ChessAnalyze",
         "CFBundlePackageType": "APPL", "CFBundleIconFile": "ChessAnalyze.icns",
-        "CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
+        **mac_versions(VERSION),
         "CFBundleDevelopmentRegion": "ru", "NSHighResolutionCapable": True,
         "LSMinimumSystemVersion": "12.0",
         "CFBundleDocumentTypes": [{"CFBundleTypeName": "Portable Game Notation",

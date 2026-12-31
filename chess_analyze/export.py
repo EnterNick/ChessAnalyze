@@ -4,9 +4,10 @@ import chess
 import chess.engine
 import chess.pgn
 
+from .checks import assess
 from .engine import Evaluation
-from .explanations import EXPLANATION_RULES, explain, legal_line
-from .grading import LABELS, RULES, grade
+from .explanations import explain, explanation_version, legal_line
+from .grading import LABELS, RULES
 
 
 def add_score(node: chess.pgn.GameNode, ev: Evaluation | None):
@@ -17,11 +18,11 @@ def add_score(node: chess.pgn.GameNode, ev: Evaluation | None):
 
 
 def annotated_pgn(game: chess.pgn.Game, positions: dict[int, Evaluation], engine: str,
-                  study=None, only_current=False, *, with_comments=False) -> str:
+                  study=None, only_current=False, *, with_comments=False, rules=RULES, checks=None) -> str:
     output = chess.pgn.Game(headers=game.headers)
     output.headers["Annotator"] = "ChessAnalyze" + (" / " + engine if engine else "")
     if with_comments:
-        output.headers["Annotator"] += f" / правила {RULES} / пояснения {EXPLANATION_RULES}"
+        output.headers["Annotator"] += f" / правила {rules} / пояснения {explanation_version(rules)}"
         if not positions.get(0):
             raise ValueError("Для пояснений нужен полный разбор.")
     board = game.board()
@@ -34,11 +35,24 @@ def annotated_pgn(game: chess.pgn.Game, positions: dict[int, Evaluation], engine
             current.set_clock(time)
         before, after = positions.get(ply - 1), positions.get(ply)
         if with_comments:
-            result = grade(board, original.move, before, after)
+            decision = assess(board, original.move, before, after, rules=rules,
+                              checks=(checks or {}).get(ply, ()))
+            result = decision.result
             if result.key == "pending" or result.reason in ("position", "invalid"):
                 raise ValueError("Не все позиции отчёта доступны. Завершите разбор.")
-            info = explain(board, original.move, before, after, result)
-            current.comments.append(f"{LABELS[result.key][0]}. {info.comment(result.drop)}")
+            before = decision.effective.before
+            info = explain(board, original.move, before, decision.effective.after, result)
+            title = LABELS[result.category][0]
+            if result.status == "confirmed":
+                title += f" (подтверждено из одной позиции, {decision.effective.nodes} узлов)"
+            elif result.status == "neutral":
+                title += f" (проверено из одной позиции, {decision.effective.nodes} узлов)"
+            elif result.status == "provisional":
+                title += " (предварительно)"
+            elif result.status == "disputed":
+                title += " (" + " / ".join(LABELS[m.result.key][0] for m in decision.readings) + ")"
+            drop = None if result.key in ("best", "check", "edge") else result.drop
+            current.comments.append(f"{title}. {info.comment(drop)}")
         add_score(current, after)
 
         if before and before.pv and before.pv[0] != original.move.uci() and (moves := legal_line(board, before)):

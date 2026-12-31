@@ -7,9 +7,11 @@ from dataclasses import dataclass, field
 
 import chess
 
+from .check_store import check_rows, load_checks
+from .checks import assess
 from .engine import Evaluation, loss
 from .game import fingerprint, parse_pgn
-from .grading import expected, grade_pair, mating_side, valid_score
+from .grading import RULES, expected, grade_pair, mating_side, valid_score
 from .openings import dictionary, position_key
 
 INDEX_VERSION = "2"
@@ -106,6 +108,7 @@ class Score:
     mate: str
     terminal: str
     category: str = ""
+    status: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,40 +118,49 @@ class Record:
     scores: tuple[Score, ...] = ()
     profile_key: str = field(default="", compare=False)
     revisions: tuple[int, ...] = field(default=(), compare=False, repr=False)
+    rules: str = RULES
+    checks: dict = field(default_factory=dict, compare=False, repr=False)
+    check_revision: int | None = field(default=None, compare=False, repr=False)
 
     def matches(self, ply, raw):
         """In-process snapshot only. A replacement can keep the same report ID and grade."""
         return 0 <= ply < len(self.revisions) and self.revisions[ply] == hash(raw)
 
 
-def scored(line, report_id, evals, *, profile_key="", revisions=()):
+def scored(line, report_id, evals, *, profile_key="", revisions=(), rules=RULES,
+           checks=None, check_revision=None):
     """Only attach one coherent report, with a value at each position."""
     if len(evals) != len(line.points) + 1 or any(i not in evals for i in range(len(line.points) + 1)):
         return Record(line)
     values = []
+    checks = checks or {}
     board = chess.Board(line.initial_fen)
     for ply in range(len(evals)):
         ev = evals[ply]
         key = line.points[ply].key if ply < len(line.points) else line.last
         if not valid_score(ev) or (not ply and ev.fen != line.initial_fen):
             return Record(line)
-        mate, drop, category = "", None, ""
+        mate, drop, category, status = "", None, "", ""
         if ply:
             before, point = evals[ply - 1], line.points[ply - 1]
             move = chess.Move.from_uci(point.uci)
-            result = grade_pair(board, move, before, ev, next_key=key)
+            if ply in checks and rules == RULES:
+                result = assess(board, move, before, ev, next_key=key, rules=rules,
+                                checks=checks[ply]).result
+            else:
+                result = grade_pair(board, move, before, ev, next_key=key, rules=rules)
             if result.reason == "position":
                 return Record(line)
-            category = result.key
+            category, status = result.category, result.status
             board.push(move)
             mate = mate_change(before, ev, point.turn)
             if not mate:
                 drop = loss(before, ev, point.uci, point.turn)
-        values.append(Score(expected(ev, "w"), ev.cp, ev.label, drop, mate, ev.terminal, category))
-    return Record(line, report_id, tuple(values), profile_key, revisions)
+        values.append(Score(expected(ev, "w"), ev.cp, ev.label, drop, mate, ev.terminal, category, status))
+    return Record(line, report_id, tuple(values), profile_key, revisions, rules, checks, check_revision)
 
 
-def load_record(db, row, profile_key):
+def load_record(db, row, profile_key, *, rules=RULES):
     saved = None
     line = None
     if row["data"]:
@@ -173,6 +185,9 @@ def load_record(db, row, profile_key):
         for ply, item in positions:
             values[ply] = Evaluation.from_dict(json.loads(item))
             revisions.append(hash(item))
-        return scored(line, report[0], values, profile_key=profile_key, revisions=tuple(revisions)), saved
+        rows = check_rows(db, report[0]) if rules == RULES else None
+        checks = load_checks(db, report[0], values, rows=rows) if rows else {}
+        return scored(line, report[0], values, profile_key=profile_key, revisions=tuple(revisions),
+                      rules=rules, checks=checks, check_revision=hash(rows) if rows is not None else None), saved
     except (ValueError, KeyError, TypeError, IndexError, AttributeError):
         return Record(line), saved

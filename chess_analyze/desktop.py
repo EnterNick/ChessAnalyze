@@ -13,10 +13,13 @@ from PySide6.QtGui import QGuiApplication
 from . import __version__
 from .accounts import LOCAL, PLATFORMS, account
 from .bulk import ImportManager
+from .check_store import load_checks
+from .checks import next_budget
 from .comparison import compare_reports
 from .engine import Budget, Evaluation, Profile
 from .export import annotated_pgn
 from .game import CATEGORIES, MAX_PLIES, SCORES, Entry, parse_pgn, side_of, time_label
+from .grading import RULES
 from .importer import MAX_BUNDLE, multiple
 from .lab import Lab
 from .libraries import Libraries, Preferences
@@ -63,6 +66,7 @@ class Desktop(QObject):
         self._runner.reportStarted.connect(self._started)
         self._runner.positionReady.connect(self._evaluated)
         self._runner.reportFinished.connect(self._finished)
+        self._runner.checksFinished.connect(self._checks_finished)
         self._runner.notice.connect(self.notice)
         self._runner.configured.connect(self._probe._request)
         self._queue = AnalysisQueue(library, self._runner, self)
@@ -76,6 +80,8 @@ class Desktop(QObject):
         self._update_timer.timeout.connect(self._refresh_scores)
         self._motion = library.setting("motion", True)
         self._categories = library.setting("categories", True)
+        self._rules = library.grading_rules
+        self._automatic_checks = library.setting("automatic_checks", True)
         self._category_filter = None
         self.game_id = 0
         self.report_id = 0
@@ -210,6 +216,10 @@ class Desktop(QObject):
         if self._position_cache is None:
             pos = self._study.snapshot()
             pos["subset"] = {}
+            if pos["grade"].get("canCheck") and (report := self.reports["active"]) and report["complete"]:
+                budget = next_budget(Budget(**report["budget"]), self._review.checks.get(pos["ply"], ()))
+                if budget:
+                    pos["grade"] = dict(pos["grade"], checkNodes=budget.nodes)
             if self._category_filter and not pos["preview"]:
                 row, side = self._category_filter
                 plies = row[side]
@@ -243,6 +253,31 @@ class Desktop(QObject):
     @Property(bool, notify=displayChanged)
     def categories(self):
         return self._categories
+
+    @Property(bool, notify=displayChanged)
+    def gradingV2(self):
+        return self._rules == RULES
+
+    @Slot(bool)
+    def setGradingV2(self, enabled):
+        if self._runner.job or enabled == self.gradingV2:
+            return
+        self.library.change(grading_v2=enabled)
+        self._rules = self.library.grading_rules
+        self._category_filter = None
+        self._load_reports(self.report_id)
+        self._lab.grading_changed()
+        self.displayChanged.emit()
+
+    @Property(bool, notify=displayChanged)
+    def automaticChecks(self):
+        return self._automatic_checks
+
+    @Slot(bool)
+    def setAutomaticChecks(self, enabled):
+        self.library.change(automatic_checks=enabled)
+        self._automatic_checks = enabled
+        self.displayChanged.emit()
 
     @Slot(bool)
     def setCategories(self, visible):
@@ -680,6 +715,7 @@ class Desktop(QObject):
             if row["status"] != "complete":
                 label += f'   ({row["count"]}/{row["total"]})'
             self._reports.append({"id": row["id"], "name": profile.name, "label": label,
+                                  "engineKey": profile.engine_key,
                                   "budget": budget, "complete": row["status"] == "complete",
                                   "saved": row["count"], "key": row["profile_key"]})
         ids = [row["id"] for row in self._reports]
@@ -698,7 +734,10 @@ class Desktop(QObject):
                 damaged.update(set(range(self._review.length + 1)) - values.keys())
             if damaged:
                 active.update(complete=False, saved=len(values), label=active["label"] + " · Неполные данные")
-        self._review.set_report(values, damaged, active=bool(selected))
+        checks = {}
+        if self.gradingV2 and active and active["complete"]:
+            checks = load_checks(self.library.db, selected, values)
+        self._review.set_report(values, damaged, active=bool(selected), rules=self._rules, checks=checks)
         self.reportsChanged.emit()
         self._refresh_scores()
 
@@ -716,6 +755,18 @@ class Desktop(QObject):
     @Slot()
     def analyse(self):
         self._runner.start(self.game_id, self._review)
+
+    @Slot()
+    def checkMove(self):
+        if self._study.active or not self.gradingV2 or not self._review.can_check:
+            return
+        self._runner.check_move(self.game_id, self.report_id, self._review)
+
+    @Slot(int, int)
+    def _checks_finished(self, game_id, report_id):
+        if (game_id, report_id) == (self.game_id, self.report_id):
+            self._load_reports(report_id)
+        self._lab.checks_changed(report_id)
 
     @Slot()
     def deeper(self):
@@ -747,6 +798,8 @@ class Desktop(QObject):
         if (game_id, report_id) != (self.game_id, self.report_id):
             return
         self._review.evals[ply] = ev
+        self._review.checks.pop(ply, None)
+        self._review.checks.pop(ply + 1, None)
         self._review.damaged.discard(ply)
         self._timeline_cache = None
         if ply in (self._review.ply, self._review.ply - 1):
@@ -847,7 +900,7 @@ class Desktop(QObject):
             return
         try:
             text = annotated_pgn(self._review.game, self._review.evals, report["name"], self._study,
-                                 with_comments=with_comments)
+                                 with_comments=with_comments, rules=self._rules, checks=self._review.checks)
         except (ValueError, KeyError) as exc:
             self.notice.emit(f"Не удалось сохранить варианты. {exc}", True)
             return

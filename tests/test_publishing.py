@@ -17,8 +17,22 @@ from chess_analyze.releases import (
     ReleaseError,
     package_name,
 )
-from tools import release_page
+from tools import build, release_page
 from tools.sign_release import sign
+
+
+class BuildVersionTests(unittest.TestCase):
+    def test_numeric_platform_versions_preserve_beta_and_stable_metadata(self):
+        for suffix, mac, win in [("-beta.1", "1.10.0b1", "1,10,0,1"), ("", "1.10.0", "1,10,0,0")]:
+            version = "1.10.0" + suffix
+            self.assertEqual(build.mac_versions(version), {
+                "CFBundleShortVersionString": "1.10.0", "CFBundleVersion": mac})
+            with patch.object(build, "VERSION", version):
+                data = build.windows_resource(Path("ChessAnalyze.ico"))
+                self.assertIn("FILEVERSION " + win, data)
+                self.assertIn(f'"ProductVersion", "{version}"', data)
+        with self.assertRaises(ValueError):
+            build.mac_versions("1.10.0-beta.256")
 
 
 class PublishingTests(unittest.TestCase):

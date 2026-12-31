@@ -11,6 +11,8 @@ Rectangle {
     readonly property var view: insight.view
     readonly property bool filtering: view.selected.length > 0 || !!view.motif
     readonly property var current: view.tab === "categories" ? view.current : ({})
+    readonly property bool showCoverage: view.selected.length === 0
+    readonly property bool statusesOnly: !showCoverage && !!current.statusesOnly
     readonly property bool small: width < 510 || height < 380
     color: Style.paper
     radius: 14
@@ -29,14 +31,17 @@ Rectangle {
                 font.weight: Font.Bold
                 font.pixelSize: table.small ? 23 : 29
                 color: Style.accent
-                text: Style.share(table.current.share)
+                text: table.showCoverage ? Style.share(table.dataSet.coverage) :
+                      table.statusesOnly ? Style.count(table.current.total) : Style.share(table.current.share)
             }
             LabelText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 font.pixelSize: table.small ? 12 : 14
-                text: !table.dataSet.graded ? "Нет ходов с категорией" :
-                    table.current.share === null ? "Статусы не входят в долю" :
+                text: table.showCoverage ?
+                    "С оценкой " + Style.count(table.dataSet.graded) + " из " +
+                    Style.count(table.dataSet.graded + table.dataSet.excluded) + " ходов" :
+                    table.statusesOnly ? "Выбранные статусы не входят в доли" :
                     Style.count(table.current.graded || 0) + " из " + Style.count(table.dataSet.graded) +
                     " ходов с категорией"
             }
@@ -56,7 +61,10 @@ Rectangle {
             wrapMode: Text.Wrap
             text: table.view.motif ?
                   "Примеры · " + table.view.motifs.find(m => m.key === table.view.motif)?.name + ". Доля по всем выбранным категориям." :
-                  "Можно выбрать несколько строк. Вне расчёта доли — " + Style.count(table.dataSet.excluded) + "."
+                  (table.dataSet.excluded ?
+                   "Вне расчёта долей — " + Style.count(table.dataSet.excluded) +
+                   (table.dataSet.provisional ? ", из них предварительных — " + Style.count(table.dataSet.provisional) : "") +
+                   ". " : "Можно выбрать несколько строк. ") + "Доли считаются среди ходов с оценкой."
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.line }
         Flickable {
@@ -80,7 +88,7 @@ Rectangle {
                         readonly property bool chosen: table.view.selected.includes(modelData.key)
                         objectName: "category_" + modelData.key
                         width: body.width
-                        height: table.small ? 34 : 37
+                        height: Math.max(table.small ? 34 : 37, categoryTitle.implicitHeight + 8)
                         leftPadding: 8; rightPadding: 8; topPadding: 3; bottomPadding: 3
                         Accessible.role: Accessible.CheckBox
                         Accessible.name: modelData.title + " · " + modelData.total + " · " +
@@ -113,19 +121,23 @@ Rectangle {
                             }
                             GradeBadge { grade: row.modelData; size: 21 }
                             LabelText {
+                                id: categoryTitle
+                                objectName: "categoryTitle_" + row.modelData.key
                                 Layout.preferredWidth: table.small ? 122 : 134
-                                Layout.fillWidth: table.width < 410
+                                Layout.fillWidth: !shareBar.visible
                                 text: row.modelData.title
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideNone
                                 font.pixelSize: table.small ? 13 : 14
                                 font.weight: row.chosen ? Font.Bold : Font.DemiBold
                                 color: row.modelData.rated ? Style.ink : Style.secondary
                             }
                             Item {
+                                id: shareBar
                                 Layout.fillWidth: true
-                                visible: table.width >= 410
+                                visible: table.width >= 410 && row.modelData.rated
                                 implicitHeight: 6
                                 Rectangle {
-                                    visible: row.modelData.rated
                                     anchors.fill: parent; radius: 3
                                     color: "#e5ecf1"
                                     Rectangle {

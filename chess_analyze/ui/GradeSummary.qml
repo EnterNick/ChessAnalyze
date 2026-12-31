@@ -30,6 +30,12 @@ PanelPopup {
             text: (sheet.complete ? "" : "Промежуточный итог · ") + (sheet.desk.reports.active?.label || "")
             font.pixelSize: 12; wrapMode: Text.Wrap
         }
+        LabelText {
+            Layout.fillWidth: true
+            visible: sheet.desk.gradingV2
+            text: "Оценка 1.10 · предварительные и спорные ходы показаны отдельно."
+            color: Style.secondary; font.pixelSize: 12; wrapMode: Text.Wrap
+        }
     }
 
     component Count: ActionButton {
@@ -72,6 +78,7 @@ PanelPopup {
                 GradeBadge { grade: record.modelData }
                 LabelText {
                     text: record.modelData.title
+                    wrapMode: Text.Wrap
                     Layout.fillWidth: true
                     color: record.modelData.rated ? Style.ink : Style.secondary
                 }

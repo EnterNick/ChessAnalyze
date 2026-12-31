@@ -46,6 +46,7 @@ PanelPopup {
             text: sheet.pos.played + " · " + (sheet.grade.title || "")
             font.pixelSize: 18; font.weight: Font.Bold
             color: sheet.grade.color || Style.ink
+            wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
     }
@@ -62,6 +63,12 @@ PanelPopup {
         text: Style.prose(sheet.grade.reason)
         Layout.fillWidth: true
         wrapMode: Text.Wrap
+    }
+    CheckDetails {
+        visible: sheet.desk.gradingV2 && !sheet.comparing
+        Layout.fillWidth: true
+        desk: sheet.desk
+        onAnalyseRequested: { sheet.close(); sheet.desk.analyse() }
     }
 
     RowLayout {
@@ -98,7 +105,8 @@ PanelPopup {
             anchors.centerIn: parent
             spacing: 5
             Repeater {
-                model: [["За белых", (sheet.pos.before || "—") + " → " + (sheet.pos.after || "—")],
+                model: [[["confirmed", "neutral"].includes(sheet.grade.status) ? "Отчёт за белых" : "За белых",
+                         (sheet.pos.before || "—") + " → " + (sheet.pos.after || "—")],
                         ["Вместо " + sheet.pos.played, sheet.grade.alternative || ""],
                         ["Ответ соперника", sheet.grade.reply || ""],
                         ["В партии дальше", sheet.pos.actualNext || ""]]
@@ -123,7 +131,9 @@ PanelPopup {
         visible: !sheet.comparing
         Layout.fillWidth: true; wrapMode: Text.Wrap
         color: Style.secondary; font.pixelSize: 13
-        text: "Ожидаемый результат учитывает половину очка за ничью. Он отражает оценку движка. Другая глубина поиска может изменить рекомендацию и категорию."
+        text: sheet.desk.gradingV2 ?
+              "Ничья даёт половину очка. Шкала позиции сглаживает оценки в пешках. Для зевка нужны потеря свыше 20 п.п. и снижение по шкале позиции минимум на 10 пунктов." :
+              "Ожидаемый результат учитывает половину очка за ничью. Он отражает оценку движка. Другая глубина поиска может изменить рекомендацию и категорию."
     }
     LabelText {
         visible: !sheet.comparing

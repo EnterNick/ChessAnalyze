@@ -15,7 +15,7 @@ from chess_analyze.catalog import profiles
 from chess_analyze.comparison import _difference, compare_reports
 from chess_analyze.engine import Budget, Evaluation, Profile
 from chess_analyze.game import parse_pgn
-from chess_analyze.grading import LABELS
+from chess_analyze.grading import CLASSIC, LABELS
 from chess_analyze.library import Library
 from chess_analyze.review import Review
 
@@ -49,7 +49,7 @@ class CompareTests(unittest.TestCase):
         for case in POSITIONS:
             with self.subTest(case=case["case"]):
                 gid, text, (first, second) = saved_pair(self.lib, case)
-                review = Review(parse_pgn(text))
+                review = Review(parse_pgn(text), rules=CLASSIC)
                 review.set_report(self.lib.positions(first))
                 review.select(1)
                 data = compare_reports(self.lib, gid, first, review)

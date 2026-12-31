@@ -1,10 +1,10 @@
-# ChessAnalyze 1.9.0
+# ChessAnalyze 1.10.0-beta.1
 
 Локальное приложение для разбора завершённых шахматных партий. Найдите игрока по нику на Chess.com или Lichess, вставьте ссылку на игру Lichess или откройте PGN, проверьте своё продолжение на доске и сравните его с партиями из личного архива. Stockfish работает на компьютере. Сохранённые игры, отчёты и варианты доступны без сети.
 
 [Скачать с GitHub](https://github.com/EnterNick/ChessAnalyze/releases) · [Первая партия](#первая-партия) · [Руководство](docs/desktop.md) · [Сборка](docs/build.md) · [GPL-3.0-only](LICENSE)
 
-**В версии 1.9** можно установить приложение, выбрать существующую библиотеку, проверить обновления на [GitHub Releases](https://github.com/EnterNick/ChessAnalyze/releases) и восстановить копию из интерфейса. Запуск сразу открывает шахматное приложение. В Windows и Linux AppImage вспомогательная программа заменяет файлы после подтверждения и выхода. [Изменения и проверка выпуска](docs/release-1.9.md).
+**В исходниках 1.10** доступна новая оценка ходов. Включите **«Настройки → Оценка ходов 1.10 · β»**. Она учитывает и потерю ожидаемых очков, и изменение позиции. На спорном ходу нажмите **«Почему? → Проверить ход»**. Stockfish сравнит продолжения из одной позиции. Прежняя шкала остаётся включённой по умолчанию. [Как проверить 1.10](docs/release-1.10.md) · [Алгоритм](docs/move-grading-v2.md).
 
 ![Первый запуск ChessAnalyze с выбором площадки, PGN, существующей библиотеки и примера](docs/welcome-1.9.png)
 
@@ -12,7 +12,7 @@
 
 Для установки выберите **один файл**. Готовые программы включают Python, Qt и Stockfish. Ссылки на готовые программы работают после публикации версии в [GitHub Releases](https://github.com/EnterNick/ChessAnalyze/releases). Кнопка GitHub **Code → Download ZIP** скачивает исходный код для [самостоятельной сборки](docs/build.md).
 
-| Система | Загрузка 1.9.0 | Установка |
+| Система | Публичная версия 1.9.0 | Установка |
 |---|---|---|
 | Windows x64 | [Setup.exe](https://github.com/EnterNick/ChessAnalyze/releases/download/v1.9.0/ChessAnalyze-1.9.0-Windows-x64-Setup.exe) · [ZIP](https://github.com/EnterNick/ChessAnalyze/releases/download/v1.9.0/ChessAnalyze-1.9.0-Windows-x64.zip) | Запустите Setup для своего пользователя. Ярлык появится в меню «Пуск». Проверено через Wine. Подписи Authenticode нет. |
 | Linux x86-64 | [AppImage](https://github.com/EnterNick/ChessAnalyze/releases/download/v1.9.0/ChessAnalyze-1.9.0-Linux-x86_64.AppImage) · [TAR.GZ](https://github.com/EnterNick/ChessAnalyze/releases/download/v1.9.0/ChessAnalyze-1.9.0-Linux-x86_64.tar.gz) | Сохраните AppImage в личной папке и разрешите запуск в свойствах файла. Для монтирования нужен FUSE. Проверено на Ubuntu 24.04 через извлечение образа. |
@@ -69,6 +69,7 @@
 ## Документация
 
 - [Руководство по приложению и сочетания клавиш](docs/desktop.md)
+- [Версия 1.10 и проверка хода](docs/release-1.10.md) · [Пороги и контрольный поиск](docs/move-grading-v2.md)
 - [Проверка 1.9](docs/release-1.9.md) · [Подготовка подписанного выпуска](docs/updates.md)
 - [Проверки 1.8](docs/release-1.8.md) · [Выпуск 1.7](docs/release-1.7.md) · [Выпуск 1.6](docs/release-1.6.md)
 - [План развития и границы проекта](docs/roadmap.md)

@@ -45,6 +45,7 @@ ColumnLayout {
                     LabelText {
                         Layout.fillWidth: true
                         text: pane.engineState.busy ? (pane.engineState.testing ? "Проверка движка" :
+                            pane.engineState.checking ? "Проверка ходов" :
                             pane.inGame ? "Идёт разбор" : "Разбор другой партии") :
                             pane.report?.name || pane.engineState.name || "Stockfish"
                         font.pixelSize: pane.dense ? 16 : 17
@@ -56,6 +57,9 @@ ColumnLayout {
                         color: Style.secondary
                         text: {
                             if (pane.engineState.testing) return "UCI"
+                            if (pane.engineState.checking) return pane.inGame ?
+                                "Ход " + Math.min(pane.engineState.checkCount + 1, pane.engineState.checkTotal) +
+                                " из " + pane.engineState.checkTotal : "Проверяется другая партия"
                             if (pane.engineState.busy) return pane.engineState.count + " из " + pane.engineState.total + " позиций"
                             if (pane.report) {
                                 const budget = pane.report.budget
@@ -106,7 +110,9 @@ ColumnLayout {
                 radius: 3
                 color: Style.line
                 Rectangle {
-                    width: parent.width * pane.engineState.count / Math.max(1,pane.engineState.total)
+                    width: parent.width * (pane.engineState.checking ?
+                        pane.engineState.checkCount / Math.max(1, pane.engineState.checkTotal) :
+                        pane.engineState.count / Math.max(1, pane.engineState.total))
                     height: parent.height
                     color: Style.accent
                     radius: 3

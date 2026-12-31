@@ -11,6 +11,7 @@ from .accounts import CHESS, LICHESS, LOCAL, MY_GAMES, PLATFORMS, account, split
 from .analytics import Sample, Statistics
 from .catalog import controls, exact_time, matches, players, profiles
 from .explorer import Book, Explorer
+from .grading import CLASSIC
 from .insights import PAGE, Examples, Insights
 from .motifs import CHANGED, read_evidence
 from .records import INDEX_VERSION, load_record
@@ -21,7 +22,7 @@ BACKGROUND_PLIES = 3_000
 EMPTY = {"platform": "", "first": "", "last": "", "side": "", "result": "", "control": "", "opponent": ""}
 
 
-def index_rows(db, key, stop, send):
+def index_rows(db, key, stop, send, rules=CLASSIC):
     rows = db.execute("""SELECT g.id, g.control, i.history, i.data,
             CASE WHEN i.data IS NULL THEN g.pgn END AS pgn
         FROM games g LEFT JOIN game_index i ON i.game_id=g.id AND i.digest=?
@@ -31,7 +32,7 @@ def index_rows(db, key, stop, send):
         if stop.is_set():
             return
         try:
-            record, update = load_record(db, row, key)
+            record, update = load_record(db, row, key, rules=rules)
             if update:
                 saved.append(update)
         except (ValueError, KeyError, IndexError, AssertionError, RecursionError):
@@ -180,6 +181,21 @@ class Lab(QObject):
         self._queue_changed()
         self.statusChanged.emit()
 
+    def grading_changed(self):
+        # A filter for a provisional key would be invisible in classic mode.
+        self._insights.selected.clear()
+        self._insights.motif = ""
+        if self._active or self._loading or self._records:
+            self.refresh()
+        else:
+            self.invalidate()
+
+    def checks_changed(self, report_id):
+        self.invalidate(report_id)
+        # Do not silently replace a frozen list while browsing its examples.
+        if not self._origin and (self._active or self._records or self._loading):
+            self.refresh()
+
     def _invalidate_evidence(self):
         view = self._insights
         if view.tab == "repeats" or (view.tab == "categories" and view.motif):
@@ -322,14 +338,15 @@ class Lab(QObject):
         self._metadata()
         self._records = {}
         self._filter(False)
+        rules = self.library.grading_rules
         if not self._games or self.library.path is None:
-            index_rows(self.library.db, self._key, self._stop, lambda r, s: self._store(self._serial, r, s))
+            index_rows(self.library.db, self._key, self._stop, lambda r, s: self._store(self._serial, r, s), rules)
             self._finish(self._serial, "")
         else:
             Thread(target=self._read, name="Game index", daemon=True,
-                   args=(self._serial, self.library.path, self._key, self._stop)).start()
+                   args=(self._serial, self.library.path, self._key, self._stop, rules)).start()
 
-    def _read(self, serial, path: Path, key, stop):
+    def _read(self, serial, path: Path, key, stop, rules):
         def send(records, updates):
             if not stop.is_set():
                 self._chunk.emit(serial, records, updates)
@@ -339,7 +356,7 @@ class Lab(QObject):
             try:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN")
-                index_rows(db, key, stop, send)
+                index_rows(db, key, stop, send, rules)
             finally:
                 db.close()
         except Exception as exc:  # noqa: BLE001 - report worker failures to the Qt event loop.

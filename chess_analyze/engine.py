@@ -23,12 +23,13 @@ class EngineError(Exception):
 
 @dataclass(frozen=True)
 class Budget:
+    MAX_NODES = 10_000_000
     nodes: int = 100_000
     threads: int = 1
     hash_mb: int = 64
 
     def __post_init__(self):
-        if not (1_000 <= self.nodes <= 10_000_000 and 1 <= self.threads <= 16
+        if not (1_000 <= self.nodes <= self.MAX_NODES and 1 <= self.threads <= 16
                 and 16 <= self.hash_mb <= 1024):
             raise ValueError("Недопустимый лимит поиска.")
 
@@ -45,7 +46,7 @@ class Profile:
         return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
 
     @classmethod
-    def from_json(cls, raw, expected_key):
+    def from_json(cls, raw, expected_key, *, budget_type=Budget):
         """Only attribute a saved search to a profile matching its stored key."""
         try:
             data = json.loads(raw)
@@ -54,7 +55,7 @@ class Profile:
                     or not {"nodes", "threads", "hash_mb"}.issubset(data["budget"])):
                 return None
             data["networks"] = tuple(data["networks"])
-            data["budget"] = budget = Budget(**data["budget"])
+            data["budget"] = budget = budget_type(**data["budget"])
             profile = cls(**data)
             if (not all(isinstance(s, str) and s.strip() for s in (profile.name, profile.build))
                     or not all(type(n) is int for n in (profile.method, budget.nodes, budget.threads, budget.hash_mb))
@@ -67,6 +68,11 @@ class Profile:
     @property
     def key(self):
         return sha256(self.as_json().encode()).hexdigest()
+
+    @property
+    def engine_key(self):
+        """Engine compatibility ignores the display name and adjustable limits."""
+        return json.dumps([self.build, self.networks, self.method])
 
 
 @dataclass(frozen=True)
@@ -200,17 +206,23 @@ def terminal_eval(board: chess.Board) -> Evaluation | None:
     return Evaluation(board.fen(), wdl[outcome.winner], terminal=outcome.result())
 
 
-async def evaluate(engine, board: chess.Board, budget: Budget) -> Evaluation | None:
+async def evaluate(engine, board: chess.Board, budget: Budget, *, fresh=False, restrict=None) -> Evaluation | None:
     if terminal := terminal_eval(board):
         return terminal
     last = None
+    # A distinct game token forces UCI ucinewgame before each control search.
+    options = {"game": object()} if fresh else {}
+    if restrict is not None:
+        options["root_moves"] = [restrict]
     async with asyncio.timeout(120):
-        with await engine.analysis(board, chess.engine.Limit(nodes=budget.nodes)) as search:
+        with await engine.analysis(board, chess.engine.Limit(nodes=budget.nodes), **options) as search:
             async for info in search:
                 if info.get("upperbound") or info.get("lowerbound"):
                     continue
                 if "score" in info and "wdl" in info and info.get("pv"):
                     last = info
+            if fresh and last and (await search.wait()).move != last["pv"][0]:
+                return None
     if not last:
         return None
     return from_info(board, last)
@@ -308,8 +320,12 @@ async def _run(path, budget, game, cached, stop, send, priority):
 
 async def analyse(path: Path, budget: Budget, game: chess.pgn.Game | None,
                   cached: dict[str, set[int]], stop: Event, send: Callable, priority=None) -> str:
+    return await cancellable(_run(path, budget, game, cached, stop, send, priority), stop)
+
+
+async def cancellable(work, stop: Event) -> str:
     """Cancel even a long search without waiting for the next depth or cross-thread I/O."""
-    task = asyncio.create_task(_run(path, budget, game, cached, stop, send, priority))
+    task = asyncio.create_task(work)
     try:
         while not task.done():
             if stop.is_set():

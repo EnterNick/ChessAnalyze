@@ -9,9 +9,11 @@ from threading import Event, Thread
 import chess
 from PySide6.QtCore import QObject, Signal, Slot
 
+from .check_store import check_rows
+from .checks import assess
 from .engine import Evaluation
 from .explanations import explain
-from .grading import ERRORS, grade
+from .grading import ERRORS, PROVISIONAL
 
 CHANGED = "Данные отчёта изменились. Обновите статистику."
 SCAN_ERRORS = (ValueError, KeyError, TypeError, IndexError, AttributeError, sqlite3.Error)
@@ -30,6 +32,8 @@ def read_evidence(db, source):
     raw = dict(db.execute("""SELECT ply,evaluation FROM positions
                             WHERE report_id=? AND ply BETWEEN ? AND ?""", (record.report_id, start, end)))
     if len(raw) != end - start + 1 or any(not record.matches(ply, item) for ply, item in raw.items()):
+        raise ValueError(CHANGED)
+    if record.check_revision is not None and record.check_revision != hash(check_rows(db, record.report_id)):
         raise ValueError(CHANGED)
     return raw
 
@@ -51,13 +55,15 @@ def scan(db, sources, stop, progress=None):
                 return {}
             move = chess.Move.from_uci(point.uci)
             score = record.scores[ply]
-            if point.turn == sample.side and (score.category in ERRORS or score.mate or score.terminal):
+            if point.turn == sample.side and (score.category in ERRORS or score.category in PROVISIONAL
+                                               or score.mate or score.terminal):
                 before = Evaluation.from_dict(json.loads(raw[ply - 1]))
                 after = Evaluation.from_dict(json.loads(raw[ply]))
-                decision = grade(board, move, before, after)
-                if decision.key != score.category:
+                decision = assess(board, move, before, after, rules=record.rules,
+                                  checks=record.checks.get(ply, ()))
+                if decision.result.category != score.category:
                     raise ValueError(CHANGED)
-                fact = explain(board, move, before, after, decision)
+                fact = explain(board, move, decision.effective.before, decision.effective.after, decision.result)
                 # An empty motif is a checked move with no proven reply event.
                 if fact.motif or score.category in ERRORS:
                     result[sample.game.id, ply] = fact.motif

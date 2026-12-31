@@ -16,6 +16,7 @@ from chess_analyze.analytics import Sample, Statistics
 from chess_analyze.catalog import matches
 from chess_analyze.engine import Budget, Evaluation
 from chess_analyze.game import parse_pgn
+from chess_analyze.grading import CLASSIC
 from chess_analyze.records import Line, Record, scored
 
 
@@ -179,8 +180,8 @@ class CategoryTests(DesktopCase):
         game_id = self.lib.add_game(entry(GAME))
         game = next(g for g in matches(self.lib.db) if g.id == game_id)
         line = Line.read(GAME)
-        record = scored(line, 1, reports())
-        missing = scored(line, 2, values())
+        record = scored(line, 1, reports(), rules=CLASSIC)
+        missing = scored(line, 2, values(), rules=CLASSIC)
         unreviewed = Sample(replace(game, id=1000), "w", Record(line))
         one = Sample(game, "w", record)
         stats = Statistics([one, unreviewed], 5, 80, "")
@@ -196,7 +197,7 @@ class CategoryTests(DesktopCase):
         self.assertIsNone(stats.categories({"missing"})[0]["share"])
         self.assertEqual([r.ply for r in stats.categories({"missing"})[1]], [2, 4, 6])
         self.assertFalse(stats.categories(set())[1])
-        demo = scored(Line.read(DEMO), 3, DEMO_EVALS)
+        demo = scored(Line.read(DEMO), 3, DEMO_EVALS, rules=CLASSIC)
         self.assertEqual([s.category for s in demo.scores], CATEGORIES)
         side = Statistics([Sample(game, "b", demo)], 5, 80, "")
         self.assertEqual(side.summary["categories"]["graded"], 6)

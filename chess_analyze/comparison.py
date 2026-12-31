@@ -3,9 +3,11 @@
 import sqlite3
 from dataclasses import dataclass
 
+from .check_store import load_checks
+from .checks import assess
 from .engine import Profile, terminal_eval
 from .explanations import legal_line, number, step_title
-from .grading import LABELS, grade
+from .grading import LABELS, RULES
 
 
 @dataclass(frozen=True)
@@ -16,6 +18,7 @@ class Column:
     score: str
     best: tuple
     reply: tuple
+    source: str = ""
 
     @property
     def limit(self):
@@ -56,7 +59,13 @@ def _column(library, row, review, board, after, active):
     if active and (a != review.evals.get(ply - 1) or b != review.evals.get(ply)):
         return None, "изменился. Откройте его заново"
 
-    result = grade(board, review.frames[ply].move, a, b)
+    checks = load_checks(library.db, row["id"], values) if review.rules == RULES else {}
+    if active and checks.get(ply) != review.checks.get(ply):
+        return None, "изменился. Откройте его заново"
+    decision = assess(board, review.frames[ply].move, a, b,
+                      rules=review.rules, checks=checks.get(ply, ()))
+    result = decision.result
+    a, b = decision.effective.before, decision.effective.after
     best, reply = legal_line(board, a), legal_line(after, b)
     if result.key == "missing" or _broken_line(board, a, best) or _broken_line(after, b, reply):
         return None, "содержит неполную или повреждённую линию"
@@ -65,7 +74,16 @@ def _column(library, row, review, board, after, active):
     if result.reason == "conflict" and (b.terminal or after.is_game_over()) and b != terminal_eval(after):
         return None, "содержит противоречивые оценки"
     drop = "—" if result.drop is None else number(result.drop) + " п.п."
-    return Column(profile, LABELS[result.key][0], drop, f"{a.label} → {b.label}", best, reply), ""
+    source = ""
+    if review.rules == RULES:
+        source = "По отчёту"
+        if result.status == "confirmed":
+            source = f"Подтверждена · {decision.effective.nodes:,} узл.".replace(",", " ")
+        elif result.status == "neutral":
+            source = f"Проверка · {decision.effective.nodes:,} узл.".replace(",", " ")
+        elif result.status == "disputed":
+            source = "Расхождение · показан отчёт"
+    return Column(profile, LABELS[result.category][0], drop, f"{a.label} → {b.label}", best, reply, source), ""
 
 
 def _difference(root, left, right):
@@ -123,7 +141,7 @@ def _networks(profile):
 
 
 def _table(board, after, left, right):
-    return [
+    rows = [
         ["", "Открытый", "Для сравнения"],
         ["Категория", left.title, right.title],
         ["Потеря белых" if board.turn else "Потеря чёрных", left.drop, right.drop],
@@ -131,6 +149,9 @@ def _table(board, after, left, right):
         ["Рекомендация", _first(board, left.best), _first(board, right.best)],
         ["Ответ", _first(after, left.reply), _first(after, right.reply)],
     ]
+    if left.source or right.source:
+        rows.append(["Основание", left.source, right.source])
+    return rows
 
 
 def _settings(left, right):

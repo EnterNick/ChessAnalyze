@@ -13,7 +13,7 @@ from chess_analyze.engine import Evaluation, terminal_eval
 from chess_analyze.explanations import EXPLANATION_RULES, explain, legal_line
 from chess_analyze.export import annotated_pgn
 from chess_analyze.game import fingerprint, parse_pgn
-from chess_analyze.grading import RULES, Grade, grade
+from chess_analyze.grading import CLASSIC, RULES, Grade, grade
 from chess_analyze.records import Line, mate_change, scored
 from chess_analyze.review import Review
 from chess_analyze.study import Study
@@ -62,11 +62,12 @@ class GradeTests(unittest.TestCase):
                 wdl = (0, 1000-half, half)
                 ev = replace(after, wdl=wdl if white else wdl[::-1])
                 with self.subTest(white=white, drop=half/20):
-                    result = grade(b, move, prev, ev)
-                    self.assertEqual(result, Grade(label, drop=half/20))
+                    result = grade(b, move, prev, ev, rules=CLASSIC)
+                    self.assertEqual(result, Grade(label, drop=half/20, rules=CLASSIC))
                     self.assertEqual(b.fen(), prev.fen)
             # A zero loss alone does not establish a PV match.
-            self.assertEqual(grade(b, move, replace(prev, pv=(move.uci(),)), after), Grade("best", drop=0))
+            self.assertEqual(grade(b, move, replace(prev, pv=(move.uci(),)), after, rules=CLASSIC),
+                             Grade("best", drop=0, rules=CLASSIC))
 
     def test_wdl_saturation_both_extremes_and_colours(self):
         for white in (True, False):
@@ -79,8 +80,10 @@ class GradeTests(unittest.TestCase):
                 move, prev, after = transition(b, "a3" if white else "a6", "e4" if white else "e5", "")
                 prev = replace(prev, wdl=wdl, cp=(1200 if high else -400)*sign)
                 after = replace(after, wdl=wdl, cp=prev.cp-150*sign)
-                self.assertEqual(grade(b, move, prev, after), Grade("check", "saturated", 0))
-                self.assertEqual(grade(b, move, prev, replace(after, cp=after.cp+sign)).key, "excellent")
+                self.assertEqual(grade(b, move, prev, after, rules=CLASSIC),
+                                 Grade("check", "saturated", 0, rules=CLASSIC))
+                self.assertEqual(grade(b, move, prev, replace(after, cp=after.cp+sign), rules=CLASSIC).key,
+                                 "excellent")
 
     def test_mate_transitions_and_legacy_metrics(self):
         b = chess.Board()
@@ -121,7 +124,8 @@ class GradeTests(unittest.TestCase):
         prev = replace(prev, cp=800, wdl=(1000, 0, 0))
         self.assertEqual(after.terminal, "1/2-1/2")
         result = grade(b, move, prev, after)
-        self.assertEqual(result, Grade("blunder", drop=50))
+        self.assertEqual((result.key, result.drop, result.status), ("blunder", 50, "base"))
+        self.assertGreater(result.smooth, 40)
         self.assertIn("Пат", explain(b, move, prev, after, result).text)
         win = replace(prev, cp=None, mate=1, pv=("b6b7",))
         result = grade(b, move, win, after)
@@ -170,7 +174,7 @@ class GradeTests(unittest.TestCase):
                 self.assertFalse(scored(line, 4, supplied).report_id)
 
     def test_saved_game_and_grade_are_consistent(self):
-        record = scored(Line.read(DEMO), 7, DEMO_EVALS)
+        record = scored(Line.read(DEMO), 7, DEMO_EVALS, rules=CLASSIC)
         self.assertEqual([s.category for s in record.scores], CATEGORIES)
         self.assertAlmostEqual(record.scores[8].drop, 44.85)
         self.assertIsNone(record.scores[10].drop)
@@ -180,7 +184,7 @@ class GradeTests(unittest.TestCase):
         for i, point in enumerate(record.line.points, 1):
             move = chess.Move.from_uci(point.uci)
             before, after = DEMO_EVALS[i-1], DEMO_EVALS[i]
-            result = grade(b, move, before, after)
+            result = grade(b, move, before, after, rules=CLASSIC)
             info = explain(b, move, before, after, result)
             if i == 6:
                 self.assertIn("атаковать слона на g4", info.text)
@@ -313,7 +317,10 @@ class ExportTests(unittest.TestCase):
         for word in ("Мат допущен", "ферзя", "dxe5", "Закладка"):
             self.assertIn(word, comment)
         self.assertEqual(len(nodes[9].arrows()), 1)
-        self.assertEqual(text.count("Зевок"), 2)
+        old = annotated_pgn(game, DEMO_EVALS, "Stockfish 16", study, with_comments=True, rules=CLASSIC)
+        self.assertEqual(old.count("Зевок"), 2)
+        self.assertEqual(text.count("Возможный зевок"), 1)
+        self.assertNotIn("Зевок.", text)
         self.assertEqual(len(nodes[8].variations), 2)
         self.assertFalse(nodes[8].variations[1].comments)
         reopened = parse_pgn(text)

@@ -5,10 +5,11 @@ from dataclasses import dataclass
 import chess
 import chess.pgn
 
+from .checks import assess, checkable
 from .engine import Evaluation, loss
-from .explanations import EXPLANATION_RULES, explain, legal_line
+from .explanations import explain, explanation_version, legal_line
 from .game import clock_label, fingerprint
-from .grading import LABELS, Grade, badge, grade
+from .grading import LABELS, RULES, badge
 from .openings import dictionary
 
 
@@ -69,8 +70,27 @@ class Frame:
                      clocks, number, self.turn, san, move)
 
 
+def _readings(board, move, assessment):
+    """Keep both alternatives visible even when the searches disagree."""
+    if len(assessment.readings) < 2:
+        return []
+    played = board.copy()
+    played.push(move)
+    rows = []
+    for reading in assessment.readings:
+        first = legal_line(board, reading.before)
+        reply = legal_line(played, reading.after)
+        rows.append({"title": LABELS[reading.result.key][0], "nodes": reading.nodes,
+                     "reversed": reading.result.reason == "reversed",
+                     "score": f"{reading.before.label} → {reading.after.label}",
+                     "best": board.variation_san(first[:6]) if first else "—",
+                     "played": board.variation_san([move, *reply[:5]]),
+                     "drop": reading.result.drop, "smooth": reading.result.smooth})
+    return rows
+
+
 class Review:
-    def __init__(self, game: chess.pgn.Game):
+    def __init__(self, game: chess.pgn.Game, *, rules=RULES):
         self.game = game
         self.history = fingerprint(game)
         board = game.board()
@@ -78,6 +98,9 @@ class Review:
         for node in game.mainline():
             self.frames.append(self.frames[-1].advance(board, node.move, node.clock()))
         self.evals: dict[int, Evaluation] = {}
+        self.rules = rules
+        self.checks = {}
+        self.can_check = False
         self.ply = 0
         self.branch = -1
         self.best: list[Frame] = []
@@ -107,23 +130,23 @@ class Review:
         self.responding = False
         self.refresh_line()
 
-    def set_report(self, values, damaged=(), *, active=True):
+    def set_report(self, values, damaged=(), *, active=True, rules=None, checks=None):
         # Caches belong to this review and the current report only.
         self.evals = values
+        self.rules = rules or self.rules
+        self.checks = (checks or {}) if self.rules == RULES else {}
         self.has_report = active
         self.damaged = set(damaged)
         self._grades.clear()
         self.refresh_line()
 
-    def _grade(self, ply, board):
+    def _assessment(self, ply, board):
         before, after = self.evals.get(ply - 1), self.evals.get(ply)
         saved = self._grades.get(ply)
         if saved and saved[0] is before and saved[1] is after:
             return saved[2]
-        if ply in self.damaged or ply - 1 in self.damaged:
-            result = Grade("missing", "invalid")
-        else:
-            result = grade(board, self.frames[ply].move, before, after)
+        result = assess(board, self.frames[ply].move, before, after, rules=self.rules,
+                        checks=self.checks.get(ply, ()), damaged=ply in self.damaged or ply - 1 in self.damaged)
         self._grades[ply] = before, after, result
         return result
 
@@ -139,15 +162,16 @@ class Review:
     def refresh_line(self):
         self.best, self.reply = [], []
         self.details, self.marks = {}, []
+        self.can_check = False
         if not self.ply:
             self.compare(-1)
             return
-        before = self.evals.get(self.ply - 1)
-        after = self.evals.get(self.ply)
         played = self.frames[self.ply]
         pos = self.game.board()
         for i in range(1, self.ply):
             pos.push(self.frames[i].move)
+        assessment = self._assessment(self.ply, pos)
+        before, after = assessment.effective.before, assessment.effective.after
         best = legal_line(pos, before)
         self.best = self._line(pos, self.ply - 1, best)
         pos.push(played.move)
@@ -156,12 +180,16 @@ class Review:
         pos.pop()
         self.compare(self.branch, self.responding)
         if self.has_report or self.evals or self.damaged:
-            result = self._grade(self.ply, pos)
+            result = assessment.result
+            self.can_check = checkable(result) and len(self.checks.get(self.ply, ())) < 2
             info = explain(pos, played.move, before, after, result, lines=(best, reply))
             attack = info.attack
-            self.details = {**badge(result.key), "text": info.text, "reason": info.reason,
+            self.details = {**result.badge(), "text": info.text, "reason": info.reason,
+                            "drop": result.drop, "smooth": result.smooth, "signed": result.signed,
+                            "rules": result.rules, "readings": _readings(pos, played.move, assessment),
+                            "canCheck": self.can_check,
                             "motif": info.motif, "alternative": info.alternative, "reply": info.reply,
-                            "explanationVersion": EXPLANATION_RULES,
+                            "explanationVersion": explanation_version(self.rules),
                             "factLine": attack.line if attack else ("reply" if info.tactic else ""),
                             "factStep": attack.step if attack else int(bool(info.tactic)),
                             "factFrom": attack.attacker if attack else -1,
@@ -220,10 +248,10 @@ class Review:
             value = self.drop_at(i)
             if value is not None and value > 0:
                 losses.append({"ply": i, "side": frame.side, "title": frame.title, "value": value})
-            category = self._grade(i, board).key
-            counts[category][frame.side].append(i)
+            decision = self._assessment(i, board).result
+            counts[decision.category][frame.side].append(i)
             rows[-1][frame.side] = {"index": i, "san": frame.san, "loss": value,
-                                    "mate": change, "grade": badge(category)}
+                                    "mate": change, "grade": decision.badge()}
             board.push(frame.move)
         losses.sort(key=lambda item: -item["value"])
         totals = [{**badge(key), **sides} for key, sides in counts.items() if sides["w"] or sides["b"]]
@@ -240,6 +268,9 @@ class Review:
         after = self.evals.get(self.ply)
         root = self.branch == 0
         ev = before if root and not self.responding else (after if self.branch <= 0 else None)
+        if root and self.details.get("status") in ("confirmed", "neutral"):
+            effective = self._grades[self.ply][2].effective
+            ev = effective.after if self.responding else effective.before
         line = self.best[1:]
         engine_move = line[0].move if line else None
         arrows = []

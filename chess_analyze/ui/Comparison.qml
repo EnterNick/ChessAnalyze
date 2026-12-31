@@ -43,7 +43,9 @@ Rectangle {
             GradeBadge { grade: panel.pos.grade; size: 23 }
             LabelText {
                 Layout.fillWidth: true
-                text: panel.pos.grade.title || ""
+                text: (panel.pos.grade.title || "") +
+                      (panel.pos.grade.status === "confirmed" ? " · проверено" : "")
+                wrapMode: Text.Wrap
                 font.pixelSize: panel.dense ? 15 : 16
                 font.weight: Font.Bold; color: panel.pos.grade.color || Style.ink
             }
@@ -51,7 +53,7 @@ Rectangle {
                 objectName: "gradeDetails"
                 visible: panel.pos.grade.key !== "pending"
                 text: "Почему?"
-                tip: "Как получена оценка хода"
+                tip: panel.pos.grade.canCheck ? "Пояснение и проверка хода" : "Как получена оценка хода"
                 compact: true; tone: "outline"
                 onClicked: panel.showGrade()
             }
@@ -312,7 +314,8 @@ Rectangle {
             Layout.fillWidth: true
             LabelText {
                 Layout.fillWidth: true
-                text: (panel.pos.before || "—") + " → " + (panel.pos.after || "—") + " за белых"
+                text: (["confirmed", "neutral"].includes(panel.pos.grade.status) ? "Отчёт · " : "") +
+                      (panel.pos.before || "—") + " → " + (panel.pos.after || "—") + " за белых"
                 font.pixelSize: 13; color: Style.secondary
             }
             LabelText {

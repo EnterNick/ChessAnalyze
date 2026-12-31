@@ -4,9 +4,10 @@ from dataclasses import dataclass
 
 import chess
 
-from .grading import EDGE_CP, RULES, THRESHOLDS, Grade, expected, only_move
+from .grading import CLASSIC, EDGE_CP, GATES, THRESHOLDS, Grade, expected, only_move
 
-EXPLANATION_RULES = "1.8-r1"
+CLASSIC_EXPLANATIONS = "1.8-r1"
+EXPLANATION_RULES = "1.10-r1"
 NAMES = {chess.WHITE: "Белые", chess.BLACK: "Чёрные"}
 GENITIVE = {chess.WHITE: "белых", chess.BLACK: "чёрных"}
 PIECES = ("", "пешку", "коня", "слона", "ладью", "ферзя", "короля")
@@ -283,6 +284,30 @@ def _ending(n):
     return {1: "", 2: "а", 3: "а", 4: "а"}.get(n % 10, "ов")
 
 
+def explanation_version(rules):
+    return CLASSIC_EXPLANATIONS if rules == CLASSIC else EXPLANATION_RULES
+
+
+def _scale_reason(result):
+    if result.key == "check":
+        return "Изменения оценок противоречат друг другу или первому выбору движка."
+    if result.key == "best":
+        return "Ход совпал с первым выбором движка."
+    if result.key == "edge":
+        return "На краю шкалы ожидаемый результат почти не меняется. Категории качества нет."
+    if result.reason == "limited":
+        names = {"inaccuracy": "неточности", "mistake": "ошибки", "blunder": "зевка"}
+        thresholds = [f"для {names[key]} — {floor} п."
+                      for minimum, floor, key in reversed(GATES)
+                      if result.drop > minimum and result.smooth < floor]
+        return "Минимальное снижение " + ", ".join(thresholds)
+    for minimum, floor, key in GATES:
+        if result.key == key:
+            return f"Для этой категории потеря больше {minimum} п.п., а снижение по шкале позиции не меньше {floor}."
+    return ("Потеря не превышает 1 п.п." if result.key == "excellent"
+            else "Потеря больше 1 п.п. и не превышает 3 п.п.")
+
+
 def _reason(result, before, after, turn):
     if result.key == "pending":
         return "Дождитесь расчёта обеих позиций или продолжите разбор."
@@ -293,6 +318,19 @@ def _reason(result, before, after, turn):
     a, b = expected(before, turn), expected(after, turn)
     side = "белых" if turn == "w" else "чёрных"
     change = f"Ожидаемый результат {side} по модели Stockfish — {number(a)}% → {number(b)}%."
+    if result.key == "disputed":
+        return "Ход исключён из статистики качества. Варианты и оценки каждого расчёта приведены ниже."
+    if result.smooth is not None:
+        if result.status in ("confirmed", "neutral"):
+            change = f"Из одной позиции за {side} — лучший ход {number(a)}%, сыгранный {number(b)}%."
+        if result.key == "best":
+            difference = f"Разница между оценками {number(abs(result.signed))} п.п."
+        elif result.signed < 0:
+            difference = f"Рост на {number(-result.signed)} п.п."
+        else:
+            difference = f"Потеря {number(result.drop)} п.п."
+        return (f"{change} {difference} Снижение по шкале позиции — {number(result.smooth)} п. "
+                f"{_scale_reason(result)} Правила {result.rules}.")
     if result.key == "check":
         if result.reason == "saturated":
             detail = (f"У края шкалы оценка изменилась против {side} как минимум на {EDGE_CP} "
@@ -321,11 +359,16 @@ def _reason(result, before, after, turn):
             limit = next((bound for bound, _ in THRESHOLDS if abs(result.drop - bound) <= NEAR_BOUNDARY), None)
             if limit:
                 detail += f" Потеря близка к границе {limit} п.п. При углублении метка может измениться."
-    return f"{change} {detail} Правила {RULES}."
+    return f"{change} {detail} Правила {result.rules}."
 
 
 def _special(result, board, current, move, before, after, best, reply):
     who, opponent = NAMES[board.turn], NAMES[not board.turn]
+    if result.key == "disputed":
+        return "При углублении категория изменилась или движок дал противоречивые оценки."
+    if result.key == "edge":
+        return ("Преимущество сохранилось, но запас уменьшился." if result.reason == "ahead"
+                else "Перевес соперника вырос. Позиция уже была тяжёлой до хода.")
     if result.key == "check":
         if result.reason == "saturated":
             return "Оценка в пешках сильно снизилась, но ожидаемый результат почти не изменился."
@@ -395,7 +438,7 @@ def explain(board: chess.Board, move: chess.Move, before, after, result: Grade,
     text = _special(result, board, current, move, before, after, best, reply)
     if result.key == "forced" and current.is_checkmate():
         text = "Единственный легальный ход ставит мат."
-    if text and result.key not in ("check", "forced"):
+    if text and result.key not in ("check", "forced", "edge", "disputed"):
         motif = "mate"
     if after.terminal == "1/2-1/2" and (draw := _draw(current)):
         text = f"{draw} {text}".strip()
@@ -443,4 +486,9 @@ def explain(board: chess.Board, move: chess.Move, before, after, result: Grade,
             text = "Ход немного снижает ожидаемый результат."
         if response:
             text += f" {opponent} могут сыграть {response}."
+    if result.smooth is not None and result.key in ("inaccuracy", "mistake", "blunder"):
+        sign = 1 if board.turn else -1
+        if not after.terminal and before.cp * sign > after.cp * sign > 0:
+            text = (f"Преимущество {GENITIVE[board.turn]} уменьшилось с "
+                    f"+{number(before.cp * sign / 100)} до +{number(after.cp * sign / 100)}. " + text)
     return Explanation(text, reason, alternative, response, motif, fact, attack)

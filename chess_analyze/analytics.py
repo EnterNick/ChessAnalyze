@@ -8,7 +8,7 @@ from .accounts import PLATFORMS
 from .catalog import SIDES, Match, result_for
 from .explanations import MOTIFS
 from .game import CATEGORIES, clock_label, time_label
-from .grading import ERRORS, LABELS, UNRATED, badge
+from .grading import ERRORS, LABELS, PROVISIONAL, UNRATED, badge
 from .records import Record
 
 PHASES = ("Дебют", "Миттельшпиль", "Эндшпиль")
@@ -87,7 +87,7 @@ class Source:
         own = point and point.turn == self.sample.side
         row.update(ply=self.ply, move=point.title if point else "Начало",
                    timeBefore=clock_label(point.clock) if own else "", loss=self.drop,
-                   grade=badge(score.category) if score and own and score.category else {},
+                   grade=dict(badge(score.category), status=score.status) if score and own and score.category else {},
                    mate=score.mate if score and own else "", reportId=self.sample.record.report_id,
                    expected=self.sample.expected(self.ply) if score else None,
                    value=score.label if score else "")
@@ -202,8 +202,10 @@ class Statistics:
         graded = sum(n for key, n in counts.items() if key not in UNRATED)
         rows = [dict(badge(key), total=counts[key],
                      share=None if key in UNRATED else fraction(counts[key], graded))
-                for key in LABELS if key != "pending" or counts[key]]
-        return {"rows": rows, "graded": graded, "excluded": len(self.own) - graded}
+                for key in LABELS if key not in PROVISIONAL | {"pending", "edge", "disputed"} or counts[key]]
+        return {"rows": rows, "graded": graded, "excluded": len(self.own) - graded,
+                "provisional": sum(counts[k] for k in PROVISIONAL),
+                "coverage": fraction(graded, len(self.own))}
 
     def categories(self, selected):
         """Keep chronological order within each game, even for multiple labels."""
@@ -213,8 +215,9 @@ class Statistics:
         counted = sum(row["total"] for row in data["rows"] if row["rated"] and row["key"] in keys)
         names = [row["title"] for row in data["rows"] if row["key"] in selected]
         title = " + ".join(names) if names else "Все с категорией"
-        return {"title": title, "total": len(sources), "graded": counted,
-                "share": fraction(counted, data["graded"]) if keys - UNRATED else None}, sources
+        statuses_only = not (keys - UNRATED)
+        return {"title": title, "total": len(sources), "graded": counted, "statusesOnly": statuses_only,
+                "share": None if statuses_only else fraction(counted, data["graded"])}, sources
 
     def _summary(self, size):
         total = self._register("all", "Все ходы игрока", self.own)

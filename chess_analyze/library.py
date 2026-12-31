@@ -11,7 +11,7 @@ from .accounts import CHESS, LICHESS, PLATFORMS, account
 from .archive import Cache, Download, endpoint
 from .engine import Evaluation, Profile
 from .game import CATEGORIES, SCORES, Entry, side_of, time_label
-from .grading import valid_score
+from .grading import CLASSIC, RULES, valid_score
 from .migration import MEMBERSHIP, upgrade
 
 SCHEMA_VERSION = 106
@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS positions (
     report_id INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
     ply INTEGER NOT NULL, evaluation TEXT NOT NULL,
     PRIMARY KEY (report_id, ply)
+);
+CREATE TABLE IF NOT EXISTS move_checks (
+    report_id INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL, source TEXT NOT NULL, profile_key TEXT NOT NULL,
+    profile TEXT NOT NULL, searches TEXT NOT NULL,
+    PRIMARY KEY (report_id, ply, profile_key)
 );
 CREATE TABLE IF NOT EXISTS game_refs (
     ref TEXT PRIMARY KEY, game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE
@@ -207,6 +213,10 @@ class Library:
         if self.lock:
             self.lock.unlock()
             self.lock = None
+
+    @property
+    def grading_rules(self):
+        return RULES if self.setting("grading_v2", False) is True else CLASSIC
 
     def setting(self, name, default=None):
         row = self.db.execute("SELECT value FROM settings WHERE name=?", (name,)).fetchone()
@@ -475,6 +485,8 @@ class Library:
 
     def save_position(self, report: int, ply: int, ev: Evaluation):
         with self.db:
+            self.db.execute("DELETE FROM move_checks WHERE report_id=? AND ply IN (?,?)",
+                            (report, ply, ply + 1))
             self.db.execute("INSERT OR REPLACE INTO positions VALUES(?,?,?)",
                             (report, ply, json.dumps(asdict(ev))))
 

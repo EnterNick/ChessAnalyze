@@ -121,6 +121,8 @@ py -3.12 -m venv .venv
 
 ## Подготовить все пакеты
 
+Для тестовой версии 1.10.0-beta.1 ресурс Windows использует четыре числа `1,10,0,1`. В [параметрах пакета macOS](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html#//apple_ref/doc/uid/TP40009249-SW1) номер версии — `1.10.0`, номер сборки — `1.10.0b1`. В приложении, именах архивов и метаданных обновлений сохраняется полное имя бета-версии.
+
 [tools/prepare_release.py](../tools/prepare_release.py) выполняет полную кросс-сборку в Ubuntu 24.04 x86-64. Понадобятся подготовленные ниже каталоги `.runtime/stockfish`, `.runtime/win` и `.runtime/apple`, окружение из `requirements-build.txt` и следующие программы.
 
 - MinGW-w64, `desktop-file-validate`, `dpkg-deb`, `mksquashfs` и `xorriso`.
@@ -131,7 +133,7 @@ py -3.12 -m venv .venv
 
 ```sh
 .venv/bin/python tools/prepare_release.py --check
-.venv/bin/python tools/prepare_release.py --distpath build/releases/v1.9.0
+.venv/bin/python tools/prepare_release.py --distpath build/releases/v1.10.0-beta.1
 ```
 
 Сценарий собирает три каталога программ, установщики, два полных пакета для обновлений, архивы и исходники. На Ubuntu [сборщик уведомлений](../tools/ubuntu_notices.py) читает фактический состав PyInstaller, запрашивает владельцев библиотек через [dpkg-query](https://manpages.ubuntu.com/manpages/noble/man1/dpkg-query.1.html) и записывает их версии, ссылки на исходники и тексты уведомлений в `notices/ubuntu`. Закрытый ключ на этом этапе не используется. Контрольные суммы до подписания покрывают архивы. [Подпись, генерация страницы, полная проверка и выпуск](updates.md#подготовка-выпуска).
@@ -169,6 +171,8 @@ out=build/pilot
 Для проверки отдельного архива на Windows используйте `Get-FileHash -Algorithm SHA256` с путём к файлу, на macOS — `shasum -a 256` с тем же аргументом. Сравните результат со строкой этого файла в `SHA256SUMS`.
 
 ## Автоматические проверки
+
+Для [1.10](release-1.10.md) команда `.venv/bin/python -B -m tools.verify_grading` сверяет две версии правил на сохранённых позициях. Параметр `--stockfish` добавляет подбор лучшего хода и повторное сравнение из одной позиции. Для этого опыта требуется исходная сборка Stockfish из [контрольного набора](../tests/data/grading-1.7.json). На других сборках можно пользоваться приложением и создавать свои отчёты.
 
 Команды выполняются из корня проекта в подготовленном окружении. Для Windows вместо `.venv/bin/python` используйте `.\.venv\Scripts\python.exe`.
 

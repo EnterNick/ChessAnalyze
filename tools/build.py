@@ -92,8 +92,18 @@ def native_package(destination=DIST):
     return target.with_suffix(".app") if sys.platform == "darwin" else target
 
 
+def mac_versions(version):
+    """Info.plist uses a numeric release and an optional build suffix such as b1."""
+    core, _, beta = version.partition("-beta.")
+    if beta and not 1 <= int(beta) <= 255:
+        raise ValueError("Для бета-сборки macOS нужен номер от 1 до 255.")
+    return {"CFBundleShortVersionString": core, "CFBundleVersion": core + ("b" + beta if beta else "")}
+
+
 def windows_resource(icon):
-    components = (*map(int, VERSION.split(".")), 0)
+    # Windows requires four numeric components even for a SemVer prerelease.
+    core, _, beta = VERSION.partition("-beta.")
+    components = (*map(int, core.split(".")), int(beta or 0))
     version = ",".join(map(str, components))
     return f'''#include <winver.h>
 1 ICON "{icon.name}"

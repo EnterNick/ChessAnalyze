@@ -9,8 +9,8 @@ import chess
 import chess.pgn
 
 from chess_analyze.engine import Evaluation
-from chess_analyze.explanations import EXPLANATION_RULES, Attack, explain, legal_line
-from chess_analyze.grading import ERRORS, RULES, grade
+from chess_analyze.explanations import CLASSIC_EXPLANATIONS, Attack, explain, legal_line
+from chess_analyze.grading import CLASSIC, ERRORS, grade
 from chess_analyze.records import stage
 from chess_analyze.review import Review
 
@@ -35,7 +35,7 @@ CHANGES_1_8 = {
 
 class CalibrationTests(unittest.TestCase):
     def test_disjoint_games_positions_and_release_counts(self):
-        self.assertEqual(DATA["rules"], RULES)
+        self.assertEqual(DATA["rules"], CLASSIC)
         self.assertEqual(DATA["profile"]["build"], DATA["comparison"]["build"])
         self.assertEqual(DATA["profile"]["budget"]["nodes"], 30_000)
         self.assertEqual(DATA["comparison"]["budget"]["nodes"], 300_000)
@@ -57,7 +57,7 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(sum(r["sample"] == "threshold" for r in rows), 8)
 
     def test_frozen_labels_evidence_and_navigation_on_both_profiles(self):
-        self.assertEqual(EXPLANATION_RULES, "1.8-r1")
+        self.assertEqual(CLASSIC_EXPLANATIONS, "1.8-r1")
         counts = {"report": Counter(), "deeper": Counter()}
         for case in POSITIONS:
             board = chess.Board(case["fen"])
@@ -69,14 +69,14 @@ class CalibrationTests(unittest.TestCase):
             after.push(played)
             game = chess.pgn.Game(headers={"SetUp": "1", "FEN": case["fen"]})
             game.add_variation(played)
-            review = Review(game)
+            review = Review(game, rules=CLASSIC)
             review.select(1)
             for name in ("report", "deeper"):
                 with self.subTest(case=case["case"], profile=name):
                     report = case[name]
                     a = Evaluation.from_dict(dict(report["before"], fen=board.fen()))
                     b = Evaluation.from_dict(dict(report["after"], fen=after.fen()))
-                    res = grade(board, played, a, b)
+                    res = grade(board, played, a, b, rules=CLASSIC)
                     self.assertEqual((res.key, res.reason, res.drop),
                                      (report["category"], report["reason"], report["loss"]))
                     info = explain(board, played, a, b, res)
@@ -91,7 +91,7 @@ class CalibrationTests(unittest.TestCase):
                     review.set_report({0: a, 1: b})
                     self.assertEqual(review.details["key"], res.key)
                     self.assertEqual(review.details["text"], info.text)
-                    self.assertEqual(review.details["explanationVersion"], EXPLANATION_RULES)
+                    self.assertEqual(review.details["explanationVersion"], CLASSIC_EXPLANATIONS)
                     if change:
                         self.assertEqual(review.details["factLine"], change.line)
                         self.assertEqual(review.details["factStep"], 1)

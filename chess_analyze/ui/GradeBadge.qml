@@ -13,7 +13,7 @@ Rectangle {
     radius: Math.round(size * 0.27)
     color: inverted || (inlineMark && quiet) ? "transparent" : Qt.tint(Style.paper, Qt.rgba(ink.r, ink.g, ink.b, 0.11))
     Accessible.role: Accessible.StaticText
-    Accessible.name: grade?.title || ""
+    Accessible.name: (grade?.title || "") + (grade?.status === "confirmed" ? ", подтверждено" : "")
     LabelText {
         anchors.centerIn: parent
         color: badge.inverted ? "white" : badge.ink

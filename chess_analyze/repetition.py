@@ -73,7 +73,7 @@ class RepetitionPreview(QObject):
             _, review, values = read_source(library, source.game_id, record.report_id,
                                             record.line.history, self.lab.filters["profile"])
             read_evidence(library.db, source)
-            review.set_report(values)
+            review.set_report(values, rules=record.rules, checks=record.checks)
             review.select(source.ply)
             self.flipped = source.sample.side == "b"
             self.review = review

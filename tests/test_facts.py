@@ -13,7 +13,7 @@ import chess.pgn
 from chess_analyze.engine import Evaluation
 from chess_analyze.explanations import EXPLANATION_RULES, Attack, explain, legal_line
 from chess_analyze.export import annotated_pgn
-from chess_analyze.grading import ERRORS, RULES, grade
+from chess_analyze.grading import CLASSIC, ERRORS, RULES, grade
 from chess_analyze.review import Review
 
 DATA = Path(__file__).parent / "data"
@@ -62,7 +62,7 @@ class FrozenFactsTests(unittest.TestCase):
                 self.assertNotIn(board.epd(), seen)
                 seen.add(board.epd())
                 before, after = report(board, move, row)
-                result = grade(board, move, before, after)
+                result = grade(board, move, before, after, rules=CLASSIC)
                 self.assertIn(result.key, ERRORS)
                 self.assertEqual(result.key, row["grade"])
                 info = explain(board, move, before, after, result)
